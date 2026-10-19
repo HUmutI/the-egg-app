@@ -25,7 +25,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col font-sans">
-        <ClerkProvider>{children}</ClerkProvider>
+        <ClerkProvider
+          appearance={{
+            variables: {
+              colorPrimary: "#1f1722",
+              colorPrimaryForeground: "#fdf8ef",
+              colorBackground: "#fdf8ef",
+              colorForeground: "#1f1722",
+              colorMutedForeground: "rgba(31, 23, 34, 0.64)",
+              colorInput: "#fdf3d7",
+              colorInputForeground: "#1f1722",
+              colorNeutral: "#1f1722",
+              borderRadius: "0.75rem",
+              fontFamily: "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
+            },
+          }}
+        >
+          {children}
+        </ClerkProvider>
       </body>
     </html>
   );

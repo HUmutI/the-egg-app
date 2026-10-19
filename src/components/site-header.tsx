@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Show, SignInButton, UserButton } from "@clerk/nextjs";
+import Image from "next/image";
 import Link from "next/link";
 
 function AuthSlot() {
@@ -24,8 +25,9 @@ export function SiteHeader() {
     <header className="flex h-[72px] items-center justify-between px-[clamp(16px,4vw,56px)]">
       <Link
         href="/"
-        className="font-display text-[22px] font-medium tracking-tight"
+        className="flex items-center gap-2 font-display text-[22px] font-medium tracking-tight"
       >
+        <Image src="/favicon.svg" alt="" width={24} height={24} />
         the egg <span className="text-ink-2 font-mono text-sm">/ app</span>
       </Link>
       <div className="flex items-center gap-3">

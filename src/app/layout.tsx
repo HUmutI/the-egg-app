@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "The Egg — app",
   description:
     "Where egg-club builders ship. Submit projects, log the build, show up Sunday.",
+  icons: { icon: "/favicon.svg" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

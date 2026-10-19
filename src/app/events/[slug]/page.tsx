@@ -152,11 +152,12 @@ export default async function EventPage({
               <p className="text-ink-2">Nothing submitted yet. Be first →</p>
             ) : (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                {eventProjects.map((p) => (
+                {eventProjects.map((p, i) => (
                   <Link
                     key={p.id}
                     href={`/projects/${p.slug}`}
-                    className="group overflow-hidden rounded-2xl border border-ink-3 bg-cream transition-transform hover:-translate-y-1"
+                    style={{ ["--tilt" as string]: i % 2 === 0 ? "-1.5deg" : "1.5deg" }}
+                    className="egg-card overflow-hidden rounded-2xl border border-ink-3 bg-cream"
                   >
                     <div className="aspect-[3/2] w-full bg-lav">
                       {p.thumbnailUrl && (

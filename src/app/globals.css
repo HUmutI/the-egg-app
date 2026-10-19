@@ -103,3 +103,14 @@ button {
   font: inherit;
   color: inherit;
 }
+
+.egg-card {
+  transition:
+    transform 0.35s var(--ease-spring),
+    box-shadow 0.35s var(--ease-out);
+  box-shadow: 0 1px 0 var(--ink-3);
+}
+.egg-card:hover {
+  transform: translateY(-6px) rotate(var(--tilt, -1.5deg));
+  box-shadow: 0 14px 28px -12px rgba(31, 23, 34, 0.25);
+}

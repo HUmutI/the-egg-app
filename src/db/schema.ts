@@ -1,0 +1,216 @@
+import { relations } from "drizzle-orm";
+import {
+  boolean,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+/**
+ * Users are mirrored from Clerk via webhook (see /api/webhooks/clerk).
+ * `id` is the Clerk user id, so it never needs its own join on sign-up.
+ */
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  username: text("username").unique(),
+  avatarUrl: text("avatar_url"),
+  bio: text("bio"),
+  linkedinUrl: text("linkedin_url"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const applicationModeEnum = pgEnum("application_mode", [
+  "OPEN",
+  "REQUIRES_APPROVAL",
+]);
+
+export const pitchPhaseEnum = pgEnum("pitch_phase", [
+  "NOT_STARTED",
+  "SUBMISSIONS_OPEN",
+  "SUBMISSIONS_CLOSED",
+  "VOTING",
+  "RESULTS",
+]);
+
+/** A Sunday gathering — "The Egg — #001" is the first row here. */
+export const events = pgTable("events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  slug: text("slug").notNull().unique(),
+  number: integer("number").notNull(),
+  title: text("title").notNull(),
+  tagline: text("tagline"),
+  description: text("description"),
+  startsAt: timestamp("starts_at").notNull(),
+  endsAt: timestamp("ends_at"),
+  capacity: integer("capacity"),
+  applicationMode: applicationModeEnum("application_mode")
+    .default("REQUIRES_APPROVAL")
+    .notNull(),
+  applicationsOpen: boolean("applications_open").default(true).notNull(),
+  pitchPhase: pitchPhaseEnum("pitch_phase").default("NOT_STARTED").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const applicationStatusEnum = pgEnum("application_status", [
+  "PENDING",
+  "APPROVED",
+  "WAITLISTED",
+  "REJECTED",
+]);
+
+export const eventApplications = pgTable(
+  "event_applications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: applicationStatusEnum("status").default("PENDING").notNull(),
+    answers: text("answers"),
+    appliedAt: timestamp("applied_at").defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.userId] })],
+);
+
+export const projectStatusEnum = pgEnum("project_status", [
+  "DRAFT",
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+  "DELISTED",
+]);
+
+export const projects = pgTable("projects", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  preview: text("preview").notNull(),
+  description: text("description"),
+  githubUrl: text("github_url"),
+  demoUrl: text("demo_url"),
+  blogUrl: text("blog_url"),
+  thumbnailUrl: text("thumbnail_url"),
+  thumbnailPrompt: text("thumbnail_prompt"),
+  launchLeadId: text("launch_lead_id")
+    .notNull()
+    .references(() => users.id),
+  status: projectStatusEnum("status").default("DRAFT").notNull(),
+  startDate: timestamp("start_date").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const participantRoleEnum = pgEnum("participant_role", [
+  "LEAD",
+  "BUILDER",
+]);
+
+export const projectParticipants = pgTable(
+  "project_participants",
+  {
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: participantRoleEnum("role").default("BUILDER").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.userId] })],
+);
+
+export const projectEvents = pgTable(
+  "project_events",
+  {
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.eventId] })],
+);
+
+/**
+ * Devlog — this is the Egg's own addition, Sundai has nothing like it.
+ * A running build log a team posts to as the week happens.
+ */
+export const projectUpdates = pgTable("project_updates", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  projectId: uuid("project_id")
+    .notNull()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  authorId: text("author_id")
+    .notNull()
+    .references(() => users.id),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const tagKindEnum = pgEnum("tag_kind", ["TECH", "DOMAIN"]);
+
+export const tags = pgTable("tags", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  kind: tagKindEnum("kind").notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+});
+
+export const projectTags = pgTable(
+  "project_tags",
+  {
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.tagId] })],
+);
+
+export const likes = pgTable(
+  "likes",
+  {
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.userId] })],
+);
+
+export const usersRelations = relations(users, ({ many }) => ({
+  ledProjects: many(projects),
+  participations: many(projectParticipants),
+  updates: many(projectUpdates),
+}));
+
+export const eventsRelations = relations(events, ({ many }) => ({
+  applications: many(eventApplications),
+  projectEvents: many(projectEvents),
+}));
+
+export const projectsRelations = relations(projects, ({ one, many }) => ({
+  launchLead: one(users, {
+    fields: [projects.launchLeadId],
+    references: [users.id],
+  }),
+  participants: many(projectParticipants),
+  events: many(projectEvents),
+  updates: many(projectUpdates),
+  tags: many(projectTags),
+  likes: many(likes),
+}));

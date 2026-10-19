@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { HeroEgg } from "@/components/hero-egg";
+import { WordReveal, PopIn } from "@/components/word-reveal";
 
 export default function Home() {
   return (
@@ -13,8 +14,10 @@ export default function Home() {
           every sunday
         </p>
         <h1 className="mt-4 max-w-2xl font-display text-[clamp(32px,6vw,64px)] font-medium leading-[1.05]">
-          Don&rsquo;t pitch it.{" "}
-          <mark className="rounded bg-yolk px-2 text-ink">Ship it.</mark>
+          <WordReveal>Don&rsquo;t pitch it.</WordReveal>{" "}
+          <PopIn>
+            <mark className="rounded bg-yolk px-2 text-ink">Ship it.</mark>
+          </PopIn>
         </h1>
         <p className="mt-6 max-w-md text-ink-2">
           Submit a project, log the build as it happens, show up Sunday and

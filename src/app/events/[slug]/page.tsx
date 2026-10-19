@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { events, likes, projectEvents, projects } from "@/db/schema";
 import { SiteHeader } from "@/components/site-header";
 import { Reveal } from "@/components/reveal";
+import { WordReveal } from "@/components/word-reveal";
 import { toggleLike } from "./actions";
 
 export const revalidate = 30;
@@ -90,7 +91,7 @@ export default async function EventPage({
             {formatDate(event.startsAt)}
           </p>
           <h1 className="mt-3 font-display text-[clamp(32px,6vw,56px)] font-medium leading-[1.05]">
-            {event.title}
+            <WordReveal>{event.title}</WordReveal>
           </h1>
           {event.description && (
             <p className="mt-6 max-w-xl text-lg text-ink-2">

@@ -14,6 +14,12 @@ function AuthSlot() {
         </SignInButton>
       </Show>
       <Show when="signed-in">
+        <Link
+          href="/me"
+          className="rounded-full border border-ink-3 px-4 py-2 font-mono text-xs tracking-wide transition-colors hover:border-ink-2 hover:bg-cream"
+        >
+          your egg
+        </Link>
         <UserButton />
       </Show>
     </>

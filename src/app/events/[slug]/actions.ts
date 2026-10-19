@@ -1,10 +1,46 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { events, likes, projects } from "@/db/schema";
+import { events, eventApplications, likes, projects, users } from "@/db/schema";
+
+export async function applyToEvent(formData: FormData) {
+  const { userId } = await auth.protect();
+
+  const eventSlug = String(formData.get("eventSlug") ?? "");
+  const event = await db.query.events.findFirst({
+    where: eq(events.slug, eventSlug),
+  });
+  if (!event || !event.applicationsOpen) return;
+
+  const user = await currentUser();
+  if (!user) return;
+
+  await db
+    .insert(users)
+    .values({
+      id: userId,
+      name: `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "egg",
+      username: user.username,
+      avatarUrl: user.imageUrl,
+    })
+    .onConflictDoNothing({ target: users.id });
+
+  await db
+    .insert(eventApplications)
+    .values({
+      eventId: event.id,
+      userId,
+      status: event.applicationMode === "OPEN" ? "APPROVED" : "PENDING",
+    })
+    .onConflictDoNothing({
+      target: [eventApplications.eventId, eventApplications.userId],
+    });
+
+  revalidatePath(`/events/${eventSlug}`);
+}
 
 export async function toggleLike(formData: FormData) {
   const { userId } = await auth.protect();

@@ -2,13 +2,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { events, likes, projectEvents, projects } from "@/db/schema";
+import { eventApplications, events, likes, projectEvents, projects } from "@/db/schema";
 import { SiteHeader } from "@/components/site-header";
 import { Reveal } from "@/components/reveal";
 import { WordReveal } from "@/components/word-reveal";
-import { toggleLike } from "./actions";
+import { applyToEvent, toggleLike } from "./actions";
 
 export const revalidate = 30;
 
@@ -69,11 +69,28 @@ export default async function EventPage({
     if (l.userId === userId) likedByMe.add(l.projectId);
   }
 
-  const applyLabel = !event.applicationsOpen
-    ? "apply — opens soon"
-    : event.applicationMode === "OPEN"
-      ? "apply"
-      : "apply — reviewed";
+  const myApplication = userId
+    ? await db.query.eventApplications.findFirst({
+        where: and(
+          eq(eventApplications.eventId, event.id),
+          eq(eventApplications.userId, userId),
+        ),
+      })
+    : null;
+
+  const applyLabel = myApplication
+    ? myApplication.status === "APPROVED"
+      ? "you're in ✓"
+      : myApplication.status === "WAITLISTED"
+        ? "waitlisted"
+        : myApplication.status === "REJECTED"
+          ? "application closed"
+          : "application sent ✓"
+    : !event.applicationsOpen
+      ? "apply — opens soon"
+      : event.applicationMode === "OPEN"
+        ? "apply"
+        : "apply for a spot";
 
   const tabs = [
     { key: "info", label: "info" },
@@ -101,12 +118,16 @@ export default async function EventPage({
         </Reveal>
 
         <div className="mt-10 flex flex-wrap gap-3">
-          <button
-            disabled={!event.applicationsOpen}
-            className="rounded-full bg-ink px-6 py-3 font-mono text-sm text-cream transition-transform enabled:hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {applyLabel}
-          </button>
+          <form action={applyToEvent}>
+            <input type="hidden" name="eventSlug" value={slug} />
+            <button
+              type="submit"
+              disabled={!event.applicationsOpen || !!myApplication}
+              className="rounded-full bg-ink px-6 py-3 font-mono text-sm text-cream transition-transform enabled:hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {applyLabel}
+            </button>
+          </form>
           <Link
             href="/projects/new"
             className="rounded-full border border-ink-3 px-6 py-3 font-mono text-sm transition-colors hover:border-ink-2 hover:bg-cream"

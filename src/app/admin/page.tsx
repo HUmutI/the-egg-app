@@ -1,10 +1,17 @@
 import { auth } from "@clerk/nextjs/server";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { SiteHeader } from "@/components/site-header";
 import { db } from "@/db";
-import { applicationModeEnum, events, pitchPhaseEnum, projects } from "@/db/schema";
+import {
+  applicationModeEnum,
+  eventApplications,
+  events,
+  pitchPhaseEnum,
+  projects,
+  users,
+} from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
-import { updateEvent } from "./actions";
+import { setApplicationStatus, updateEvent } from "./actions";
 
 export default async function AdminPage() {
   const { userId } = await auth.protect();
@@ -35,9 +42,14 @@ export default async function AdminPage() {
     );
   }
 
-  const [allEvents, allProjects] = await Promise.all([
+  const [allEvents, allProjects, pendingApplications] = await Promise.all([
     db.select().from(events).orderBy(desc(events.startsAt)),
     db.select().from(projects).orderBy(desc(projects.createdAt)),
+    db
+      .select({ application: eventApplications, applicant: users })
+      .from(eventApplications)
+      .innerJoin(users, eq(eventApplications.userId, users.id))
+      .where(eq(eventApplications.status, "PENDING")),
   ]);
 
   return (
@@ -108,6 +120,49 @@ export default async function AdminPage() {
               </button>
             </form>
           ))}
+        </section>
+
+        <section className="mt-16">
+          <h2 className="font-display text-lg font-medium">
+            pending applications ({pendingApplications.length})
+          </h2>
+          <ul className="mt-4 space-y-2">
+            {pendingApplications.length === 0 && (
+              <li className="text-ink-2">None waiting.</li>
+            )}
+            {pendingApplications.map(({ application, applicant }) => (
+              <li
+                key={`${application.eventId}-${application.userId}`}
+                className="flex items-center justify-between rounded-xl border border-ink-3 bg-cream px-4 py-3"
+              >
+                <span>{applicant.name}</span>
+                <div className="flex gap-2">
+                  <form action={setApplicationStatus}>
+                    <input type="hidden" name="eventId" value={application.eventId} />
+                    <input type="hidden" name="applicantId" value={application.userId} />
+                    <input type="hidden" name="status" value="APPROVED" />
+                    <button
+                      type="submit"
+                      className="rounded-full bg-ink px-3 py-1.5 font-mono text-xs text-cream"
+                    >
+                      approve
+                    </button>
+                  </form>
+                  <form action={setApplicationStatus}>
+                    <input type="hidden" name="eventId" value={application.eventId} />
+                    <input type="hidden" name="applicantId" value={application.userId} />
+                    <input type="hidden" name="status" value="REJECTED" />
+                    <button
+                      type="submit"
+                      className="rounded-full border border-ink-3 px-3 py-1.5 font-mono text-xs text-ink-2"
+                    >
+                      reject
+                    </button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="mt-16">

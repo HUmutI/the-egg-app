@@ -28,7 +28,10 @@ export default async function ProjectsIndex() {
 
         {list.length === 0 ? (
           <p className="mt-10 text-ink-2">
-            Nothing approved yet — the first ones land after #001.
+            Nothing here yet.{" "}
+            <Link href="/projects/new" className="underline hover:text-ink">
+              Be the first to submit one →
+            </Link>
           </p>
         ) : (
           <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

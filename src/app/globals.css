@@ -118,6 +118,13 @@
   }
 }
 
+.hand {
+  font-family: var(--f-hand);
+  color: var(--tomato);
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
 .egg-card {
   transition:
     transform 0.35s var(--ease-spring),

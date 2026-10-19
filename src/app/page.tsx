@@ -9,7 +9,12 @@ export default function Home() {
       <SiteHeader />
 
       <main className="flex flex-1 flex-col items-center justify-center px-[clamp(16px,4vw,56px)] py-20 text-center">
-        <HeroEgg />
+        <div className="relative">
+          <HeroEgg />
+          <span className="hand pointer-events-none absolute -right-14 top-0 rotate-[12deg] text-2xl sm:-right-20">
+            fresh!
+          </span>
+        </div>
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
           every sunday
         </p>

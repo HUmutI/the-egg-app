@@ -1,11 +1,93 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { auth } from "@clerk/nextjs/server";
+import { SiteHeader } from "@/components/site-header";
+import { createProject } from "./actions";
 
-export default function NewProject() {
+export default async function NewProject() {
+  await auth.protect();
+
   return (
-    <ComingSoon
-      eyebrow="submit"
-      title="The submit form is still warm from the oven."
-      body="Project upload, devlog, and the AI thumbnail land together. Soon."
-    />
+    <div className="flex min-h-screen flex-col bg-butter text-ink">
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-xl flex-1 px-[clamp(16px,4vw,56px)] py-16">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
+          submit
+        </p>
+        <h1 className="mt-3 font-display text-[clamp(28px,5vw,44px)] font-medium leading-[1.1]">
+          What are you building?
+        </h1>
+
+        <form action={createProject} className="mt-10 flex flex-col gap-6">
+          <label className="flex flex-col gap-2">
+            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
+              title
+            </span>
+            <input
+              name="title"
+              required
+              maxLength={60}
+              placeholder="Egg Tracker 3000"
+              className="rounded-xl border border-ink-3 bg-cream px-4 py-3 outline-none focus:border-ink-2"
+            />
+          </label>
+
+          <label className="flex flex-col gap-2">
+            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
+              one-line pitch
+            </span>
+            <input
+              name="preview"
+              required
+              maxLength={100}
+              placeholder="What it does, in one breath."
+              className="rounded-xl border border-ink-3 bg-cream px-4 py-3 outline-none focus:border-ink-2"
+            />
+          </label>
+
+          <label className="flex flex-col gap-2">
+            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
+              description
+            </span>
+            <textarea
+              name="description"
+              rows={5}
+              placeholder="The full story. Markdown's fine."
+              className="rounded-xl border border-ink-3 bg-cream px-4 py-3 outline-none focus:border-ink-2"
+            />
+          </label>
+
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <label className="flex flex-col gap-2">
+              <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
+                github
+              </span>
+              <input
+                name="githubUrl"
+                type="url"
+                placeholder="https://github.com/…"
+                className="rounded-xl border border-ink-3 bg-cream px-4 py-3 outline-none focus:border-ink-2"
+              />
+            </label>
+            <label className="flex flex-col gap-2">
+              <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
+                demo
+              </span>
+              <input
+                name="demoUrl"
+                type="url"
+                placeholder="https://…"
+                className="rounded-xl border border-ink-3 bg-cream px-4 py-3 outline-none focus:border-ink-2"
+              />
+            </label>
+          </div>
+
+          <button
+            type="submit"
+            className="mt-4 self-start rounded-full bg-ink px-6 py-3 font-mono text-sm text-cream transition-transform hover:scale-[1.03]"
+          >
+            submit to The Egg — #001
+          </button>
+        </form>
+      </main>
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { SiteHeader } from "@/components/site-header";
+import { Reveal } from "@/components/reveal";
 import { db } from "@/db";
 import { projects } from "@/db/schema";
 
@@ -32,32 +33,33 @@ export default async function ProjectsIndex() {
         ) : (
           <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((p, i) => (
-              <Link
-                key={p.id}
-                href={`/projects/${p.slug}`}
-                style={{ ["--tilt" as string]: i % 2 === 0 ? "-1.5deg" : "1.5deg" }}
-                className="egg-card overflow-hidden rounded-2xl border border-ink-3 bg-cream"
-              >
-                <div className="aspect-[3/2] w-full bg-lav">
-                  {p.thumbnailUrl && (
-                    <Image
-                      src={p.thumbnailUrl}
-                      alt={p.title}
-                      width={400}
-                      height={267}
-                      className="h-full w-full object-cover"
-                    />
-                  )}
-                </div>
-                <div className="p-5">
-                  <h3 className="font-display text-lg font-medium">
-                    {p.title}
-                  </h3>
-                  <p className="mt-1 line-clamp-2 text-sm text-ink-2">
-                    {p.preview}
-                  </p>
-                </div>
-              </Link>
+              <Reveal key={p.id} delay={(i % 3) * 0.1}>
+                <Link
+                  href={`/projects/${p.slug}`}
+                  style={{ ["--tilt" as string]: i % 2 === 0 ? "-1.5deg" : "1.5deg" }}
+                  className="egg-card block overflow-hidden rounded-2xl border border-ink-3 bg-cream"
+                >
+                  <div className="aspect-[3/2] w-full bg-lav">
+                    {p.thumbnailUrl && (
+                      <Image
+                        src={p.thumbnailUrl}
+                        alt={p.title}
+                        width={400}
+                        height={267}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                  </div>
+                  <div className="p-5">
+                    <h3 className="font-display text-lg font-medium">
+                      {p.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-sm text-ink-2">
+                      {p.preview}
+                    </p>
+                  </div>
+                </Link>
+              </Reveal>
             ))}
           </div>
         )}

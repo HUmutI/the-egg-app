@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
+import { HeroEgg } from "@/components/hero-egg";
 
 export default function Home() {
   return (
@@ -7,6 +8,7 @@ export default function Home() {
       <SiteHeader />
 
       <main className="flex flex-1 flex-col items-center justify-center px-[clamp(16px,4vw,56px)] py-20 text-center">
+        <HeroEgg />
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
           every sunday
         </p>

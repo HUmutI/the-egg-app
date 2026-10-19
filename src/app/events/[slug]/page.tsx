@@ -6,6 +6,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { events, likes, projectEvents, projects } from "@/db/schema";
 import { SiteHeader } from "@/components/site-header";
+import { Reveal } from "@/components/reveal";
 import { toggleLike } from "./actions";
 
 export const revalidate = 30;
@@ -84,17 +85,19 @@ export default async function EventPage({
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-[clamp(16px,4vw,56px)] py-16">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
-          {formatDate(event.startsAt)}
-        </p>
-        <h1 className="mt-3 font-display text-[clamp(32px,6vw,56px)] font-medium leading-[1.05]">
-          {event.title}
-        </h1>
-        {event.description && (
-          <p className="mt-6 max-w-xl text-lg text-ink-2">
-            {event.description}
+        <Reveal>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
+            {formatDate(event.startsAt)}
           </p>
-        )}
+          <h1 className="mt-3 font-display text-[clamp(32px,6vw,56px)] font-medium leading-[1.05]">
+            {event.title}
+          </h1>
+          {event.description && (
+            <p className="mt-6 max-w-xl text-lg text-ink-2">
+              {event.description}
+            </p>
+          )}
+        </Reveal>
 
         <div className="mt-10 flex flex-wrap gap-3">
           <button
@@ -153,32 +156,33 @@ export default async function EventPage({
             ) : (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 {eventProjects.map((p, i) => (
-                  <Link
-                    key={p.id}
-                    href={`/projects/${p.slug}`}
-                    style={{ ["--tilt" as string]: i % 2 === 0 ? "-1.5deg" : "1.5deg" }}
-                    className="egg-card overflow-hidden rounded-2xl border border-ink-3 bg-cream"
-                  >
-                    <div className="aspect-[3/2] w-full bg-lav">
-                      {p.thumbnailUrl && (
-                        <Image
-                          src={p.thumbnailUrl}
-                          alt={p.title}
-                          width={400}
-                          height={267}
-                          className="h-full w-full object-cover"
-                        />
-                      )}
-                    </div>
-                    <div className="p-5">
-                      <h3 className="font-display text-lg font-medium">
-                        {p.title}
-                      </h3>
-                      <p className="mt-1 line-clamp-2 text-sm text-ink-2">
-                        {p.preview}
-                      </p>
-                    </div>
-                  </Link>
+                  <Reveal key={p.id} delay={(i % 3) * 0.1}>
+                    <Link
+                      href={`/projects/${p.slug}`}
+                      style={{ ["--tilt" as string]: i % 2 === 0 ? "-1.5deg" : "1.5deg" }}
+                      className="egg-card block overflow-hidden rounded-2xl border border-ink-3 bg-cream"
+                    >
+                      <div className="aspect-[3/2] w-full bg-lav">
+                        {p.thumbnailUrl && (
+                          <Image
+                            src={p.thumbnailUrl}
+                            alt={p.title}
+                            width={400}
+                            height={267}
+                            className="h-full w-full object-cover"
+                          />
+                        )}
+                      </div>
+                      <div className="p-5">
+                        <h3 className="font-display text-lg font-medium">
+                          {p.title}
+                        </h3>
+                        <p className="mt-1 line-clamp-2 text-sm text-ink-2">
+                          {p.preview}
+                        </p>
+                      </div>
+                    </Link>
+                  </Reveal>
                 ))}
               </div>
             )}

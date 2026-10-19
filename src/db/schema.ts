@@ -66,7 +66,6 @@ export const applicationStatusEnum = pgEnum("application_status", [
 export const eventApplications = pgTable(
   "event_applications",
   {
-    id: uuid("id").defaultRandom().primaryKey(),
     eventId: uuid("event_id")
       .notNull()
       .references(() => events.id, { onDelete: "cascade" }),

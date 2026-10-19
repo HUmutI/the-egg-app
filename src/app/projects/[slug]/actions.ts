@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { projects, projectUpdates } from "@/db/schema";
+import { generateProjectThumbnail } from "@/lib/thumbnail";
 
 export async function postUpdate(formData: FormData) {
   const { userId } = await auth.protect();
@@ -24,6 +25,32 @@ export async function postUpdate(formData: FormData) {
     authorId: userId,
     body,
   });
+
+  revalidatePath(`/projects/${slug}`);
+}
+
+export async function regenerateThumbnail(formData: FormData) {
+  const { userId } = await auth.protect();
+
+  const slug = String(formData.get("slug") ?? "");
+  const project = await db.query.projects.findFirst({
+    where: eq(projects.slug, slug),
+  });
+  if (!project) return;
+  if (project.launchLeadId !== userId) {
+    throw new Error("Only the launch lead can regenerate the thumbnail");
+  }
+
+  const { url, prompt } = await generateProjectThumbnail({
+    title: project.title,
+    preview: project.preview,
+    description: project.description,
+  });
+
+  await db
+    .update(projects)
+    .set({ thumbnailUrl: url, thumbnailPrompt: prompt })
+    .where(eq(projects.id, project.id));
 
   revalidatePath(`/projects/${slug}`);
 }

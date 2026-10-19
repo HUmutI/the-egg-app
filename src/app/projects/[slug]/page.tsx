@@ -1,10 +1,11 @@
 import { auth } from "@clerk/nextjs/server";
 import { desc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import { SiteHeader } from "@/components/site-header";
 import { db } from "@/db";
 import { projectUpdates, projects, users } from "@/db/schema";
-import { postUpdate } from "./actions";
+import { postUpdate, regenerateThumbnail } from "./actions";
 
 function timeAgo(d: Date) {
   const s = Math.floor((Date.now() - d.getTime()) / 1000);
@@ -46,6 +47,28 @@ export default async function ProjectPage({
           </p>
         )}
 
+        {project.thumbnailUrl ? (
+          <Image
+            src={project.thumbnailUrl}
+            alt={project.title}
+            width={768}
+            height={512}
+            className="mb-8 w-full rounded-2xl border border-ink-3 object-cover"
+          />
+        ) : (
+          isLead && (
+            <form action={regenerateThumbnail} className="mb-8">
+              <input type="hidden" name="slug" value={slug} />
+              <button
+                type="submit"
+                className="rounded-xl border border-dashed border-ink-3 px-4 py-3 font-mono text-xs text-ink-2 transition-colors hover:border-ink-2 hover:bg-cream"
+              >
+                generate a cover image →
+              </button>
+            </form>
+          )
+        )}
+
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
           {lead?.name ?? "someone"}
         </p>
@@ -76,6 +99,17 @@ export default async function ProjectPage({
             >
               demo →
             </a>
+          )}
+          {isLead && project.thumbnailUrl && (
+            <form action={regenerateThumbnail}>
+              <input type="hidden" name="slug" value={slug} />
+              <button
+                type="submit"
+                className="rounded-full border border-ink-3 px-4 py-2 text-ink-2 transition-colors hover:border-ink-2 hover:bg-cream"
+              >
+                regenerate cover
+              </button>
+            </form>
           )}
         </div>
 

@@ -5,7 +5,7 @@ import Image from "next/image";
 import { SiteHeader } from "@/components/site-header";
 import { db } from "@/db";
 import { projectUpdates, projects, users } from "@/db/schema";
-import { postUpdate, regenerateThumbnail } from "./actions";
+import { delistProject, postUpdate, regenerateThumbnail, relistProject } from "./actions";
 
 function timeAgo(d: Date) {
   const s = Math.floor((Date.now() - d.getTime()) / 1000);
@@ -37,14 +37,29 @@ export default async function ProjectPage({
 
   const isLead = userId === project.launchLeadId;
 
+  if (project.status === "DELISTED" && !isLead) notFound();
+
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
       <SiteHeader />
       <main className="mx-auto w-full max-w-2xl flex-1 px-[clamp(16px,4vw,56px)] py-16">
-        {project.status === "PENDING" && (
-          <p className="mb-6 rounded-full bg-lav px-4 py-2 font-mono text-xs text-ink-2 inline-block">
-            pending review — only you can see this for now
-          </p>
+        {project.status === "DELISTED" && (
+          <div className="mb-6 flex items-center gap-3">
+            <p className="rounded-full bg-peach px-4 py-2 font-mono text-xs text-ink-2">
+              delisted — only you can see this
+            </p>
+            {isLead && (
+              <form action={relistProject}>
+                <input type="hidden" name="slug" value={slug} />
+                <button
+                  type="submit"
+                  className="rounded-full border border-ink-3 px-4 py-2 font-mono text-xs transition-colors hover:border-ink-2 hover:bg-cream"
+                >
+                  relist
+                </button>
+              </form>
+            )}
+          </div>
         )}
 
         {project.thumbnailUrl ? (
@@ -108,6 +123,17 @@ export default async function ProjectPage({
                 className="rounded-full border border-ink-3 px-4 py-2 text-ink-2 transition-colors hover:border-ink-2 hover:bg-cream"
               >
                 regenerate cover
+              </button>
+            </form>
+          )}
+          {isLead && project.status !== "DELISTED" && (
+            <form action={delistProject}>
+              <input type="hidden" name="slug" value={slug} />
+              <button
+                type="submit"
+                className="rounded-full border border-ink-3 px-4 py-2 text-ink-2 transition-colors hover:border-tomato hover:text-tomato"
+              >
+                delist
               </button>
             </form>
           )}

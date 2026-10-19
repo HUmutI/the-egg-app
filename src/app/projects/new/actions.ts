@@ -55,7 +55,9 @@ export async function createProject(formData: FormData) {
       githubUrl,
       demoUrl,
       launchLeadId: userId,
-      status: "PENDING",
+      // No moderation queue yet — projects publish immediately. The
+      // launch lead can self-delist from the project page if needed.
+      status: "APPROVED",
     })
     .returning();
 

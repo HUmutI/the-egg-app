@@ -125,6 +125,13 @@
   letter-spacing: 0.01em;
 }
 
+/* Mert's signature Fraunces treatment — soft, slightly wonky serifs.
+   the-egg-club sets this per element; the Tailwind `font-display`
+   utility here only sets font-family, so it's missing without this. */
+.font-display {
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+}
+
 .egg-card {
   transition:
     transform 0.35s var(--ease-spring),

@@ -18,7 +18,11 @@ export const users = pgTable("users", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   username: text("username").unique(),
+  // Synced from Clerk on every webhook — never set directly by a user.
   avatarUrl: text("avatar_url"),
+  // Set only via /me/edit. Takes priority over avatarUrl when present, so
+  // a custom picture survives the next Clerk profile-sync webhook.
+  customAvatarUrl: text("custom_avatar_url"),
   bio: text("bio"),
   linkedinUrl: text("linkedin_url"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

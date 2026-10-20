@@ -167,21 +167,34 @@ export default async function EventPage({
         </nav>
 
         {tab === "info" && (
-          <section className="mt-8 space-y-4 text-ink-2">
-            <p>
-              <strong className="text-ink">When.</strong> Sunday. Doors around
-              noon, demos in the evening, pizza somewhere in between.
-            </p>
-            <p>
-              <strong className="text-ink">Who.</strong> Builders — anyone who
-              comes to make, not to watch.
-            </p>
-            <p>
-              <strong className="text-ink">How it works.</strong> Submit a
-              project, log the build as you go, show it off at the end of the
-              day. Projects attached to this event are eligible for the pitch
-              round once voting opens.
-            </p>
+          <section className="mt-8 space-y-6">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
+                when
+              </p>
+              <p className="mt-1 text-ink-2">
+                Sunday. Doors around noon, demos in the evening, pizza
+                somewhere in between.
+              </p>
+            </div>
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
+                who
+              </p>
+              <p className="mt-1 text-ink-2">
+                Builders — anyone who comes to make, not to watch.
+              </p>
+            </div>
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
+                how it works
+              </p>
+              <p className="mt-1 text-ink-2">
+                Submit a project, log the build as you go, show it off at the
+                end of the day. Projects attached to this event are eligible
+                for the pitch round once voting opens.
+              </p>
+            </div>
           </section>
         )}
 

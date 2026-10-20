@@ -20,6 +20,13 @@ function slugify(title: string) {
 export async function createProject(formData: FormData) {
   const { userId } = await auth.protect();
 
+  const event = await db.query.events.findFirst({
+    where: eq(events.slug, "the-egg-001"),
+  });
+  if (!event || event.pitchPhase !== "SUBMISSIONS_OPEN") {
+    throw new Error("Submissions aren't open yet — they open on the day, near the end of the event.");
+  }
+
   const user = await currentUser();
   if (!user) throw new Error("No user");
 
@@ -55,8 +62,9 @@ export async function createProject(formData: FormData) {
       githubUrl,
       demoUrl,
       launchLeadId: userId,
-      // No moderation queue yet — projects publish immediately. The
-      // launch lead can self-delist from the project page if needed.
+      // The pitchPhase gate above is the moderation step — only open
+      // during the submission window — so projects publish immediately.
+      // The launch lead can self-delist from the project page if needed.
       status: "APPROVED",
     })
     .returning();
@@ -67,14 +75,9 @@ export async function createProject(formData: FormData) {
     role: "LEAD",
   });
 
-  const event = await db.query.events.findFirst({
-    where: eq(events.slug, "the-egg-001"),
-  });
-  if (event) {
-    await db
-      .insert(projectEvents)
-      .values({ projectId: project.id, eventId: event.id });
-  }
+  await db
+    .insert(projectEvents)
+    .values({ projectId: project.id, eventId: event.id });
 
   try {
     const { url, prompt } = await generateProjectThumbnail({

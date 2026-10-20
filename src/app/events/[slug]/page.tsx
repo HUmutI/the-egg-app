@@ -31,6 +31,14 @@ const PITCH_COPY: Record<string, string> = {
   RESULTS: "Voting's closed — here's what won.",
 };
 
+const SUBMIT_LABEL: Record<string, string> = {
+  NOT_STARTED: "submissions open on the day",
+  SUBMISSIONS_OPEN: "submit a project →",
+  SUBMISSIONS_CLOSED: "submissions closed",
+  VOTING: "submissions closed",
+  RESULTS: "submissions closed",
+};
+
 export default async function EventPage({
   params,
   searchParams,
@@ -128,12 +136,18 @@ export default async function EventPage({
               {applyLabel}
             </button>
           </form>
-          <Link
-            href="/projects/new"
-            className="rounded-full border border-ink-3 px-6 py-3 font-mono text-sm transition-colors hover:border-ink-2 hover:bg-cream"
-          >
-            submit a project →
-          </Link>
+          {event.pitchPhase === "SUBMISSIONS_OPEN" ? (
+            <Link
+              href="/projects/new"
+              className="rounded-full border border-ink-3 px-6 py-3 font-mono text-sm transition-colors hover:border-ink-2 hover:bg-cream"
+            >
+              {SUBMIT_LABEL[event.pitchPhase]}
+            </Link>
+          ) : (
+            <span className="cursor-not-allowed rounded-full border border-ink-3 px-6 py-3 font-mono text-sm text-ink-2 opacity-60">
+              {SUBMIT_LABEL[event.pitchPhase]}
+            </span>
+          )}
         </div>
 
         <nav className="mt-16 flex gap-6 border-b border-ink-3 font-mono text-sm">

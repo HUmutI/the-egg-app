@@ -1,9 +1,52 @@
+import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { events } from "@/db/schema";
 import { SiteHeader } from "@/components/site-header";
 import { createProject } from "./actions";
 
+const CLOSED_COPY: Record<string, string> = {
+  NOT_STARTED: "Submissions open on the day, near the end of the event — once teams have something to show.",
+  SUBMISSIONS_CLOSED: "Submissions for this round are closed.",
+  VOTING: "Submissions are closed — pitch voting is open now.",
+  RESULTS: "Submissions for this round are closed.",
+};
+
 export default async function NewProject() {
   await auth.protect();
+
+  const event = await db.query.events.findFirst({
+    where: eq(events.slug, "the-egg-001"),
+  });
+  const submissionsOpen = event?.pitchPhase === "SUBMISSIONS_OPEN";
+
+  if (!submissionsOpen) {
+    return (
+      <div className="flex min-h-screen flex-col bg-butter text-ink">
+        <SiteHeader />
+        <main className="mx-auto w-full max-w-xl flex-1 px-[clamp(16px,4vw,56px)] py-16">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
+            submit
+          </p>
+          <h1 className="mt-3 font-display text-[clamp(28px,5vw,44px)] font-medium leading-[1.1]">
+            Not open yet.
+          </h1>
+          <p className="mt-6 max-w-md text-ink-2">
+            {event ? CLOSED_COPY[event.pitchPhase] : "No event is set up yet."}
+          </p>
+          {event && (
+            <Link
+              href={`/events/${event.slug}`}
+              className="mt-8 inline-block rounded-full border border-ink-3 px-6 py-3 font-mono text-sm transition-colors hover:border-ink-2 hover:bg-cream"
+            >
+              back to {event.title} →
+            </Link>
+          )}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">

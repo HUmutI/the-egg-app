@@ -6,6 +6,23 @@ import { getCurrentEvent } from "@/lib/events";
 
 export const revalidate = 60;
 
+function formatNext(event: NonNullable<Awaited<ReturnType<typeof getCurrentEvent>>>) {
+  const date = new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "Europe/Istanbul",
+  })
+    .format(event.startsAt)
+    .toUpperCase();
+  const time = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Istanbul",
+  }).format(event.startsAt);
+  return event.location ? `NEXT: ${date}, ${time} · ${event.location.toUpperCase()}` : `NEXT: ${date}, ${time}`;
+}
+
 export default async function Home() {
   const event = await getCurrentEvent();
 
@@ -21,7 +38,7 @@ export default async function Home() {
           </span>
         </div>
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
-          every other sunday
+          {event ? formatNext(event) : "every other sunday"}
         </p>
         <h1 className="mt-4 max-w-2xl font-display text-[clamp(32px,6vw,64px)] font-medium leading-[1.05]">
           <WordReveal>Don&rsquo;t pitch it.</WordReveal>{" "}

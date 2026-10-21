@@ -11,7 +11,8 @@ async function main() {
       tagline: "First Sunday.",
       description:
         "Bring a laptop, an idea, or just yourself. By the end of the day someone will have shipped something that didn't exist that morning.",
-      startsAt: new Date("2026-10-25T12:00:00+03:00"), // first upcoming Sunday — adjust if wrong
+      location: "ODTÜ, Ankara",
+      startsAt: new Date("2026-11-08T12:00:00+03:00"), // first upcoming Sunday — adjust if wrong
       applicationMode: "REQUIRES_APPROVAL",
       applicationsOpen: false,
       pitchPhase: "NOT_STARTED",

@@ -177,6 +177,14 @@ export default async function EventPage({
                 somewhere in between.
               </p>
             </div>
+            {event.location && (
+              <div>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
+                  where
+                </p>
+                <p className="mt-1 text-ink-2">{event.location}</p>
+              </div>
+            )}
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
                 who

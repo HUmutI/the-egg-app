@@ -13,6 +13,7 @@ export async function GET() {
           slug: event.slug,
           number: event.number,
           title: event.title,
+          location: event.location,
           startsAt: event.startsAt.toISOString(),
           applicationsOpen: event.applicationsOpen,
           url: `https://app.the-egg.club/events/${event.slug}`,

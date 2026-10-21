@@ -49,6 +49,7 @@ export const events = pgTable("events", {
   title: text("title").notNull(),
   tagline: text("tagline"),
   description: text("description"),
+  location: text("location"),
   startsAt: timestamp("starts_at").notNull(),
   endsAt: timestamp("ends_at"),
   capacity: integer("capacity"),

@@ -2,8 +2,13 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { HeroEgg } from "@/components/hero-egg";
 import { WordReveal, PopIn } from "@/components/word-reveal";
+import { getCurrentEvent } from "@/lib/events";
 
-export default function Home() {
+export const revalidate = 60;
+
+export default async function Home() {
+  const event = await getCurrentEvent();
+
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
       <SiteHeader />
@@ -16,7 +21,7 @@ export default function Home() {
           </span>
         </div>
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
-          every sunday
+          every other sunday
         </p>
         <h1 className="mt-4 max-w-2xl font-display text-[clamp(32px,6vw,64px)] font-medium leading-[1.05]">
           <WordReveal>Don&rsquo;t pitch it.</WordReveal>{" "}
@@ -26,16 +31,18 @@ export default function Home() {
         </h1>
         <p className="mt-6 max-w-md text-ink-2">
           Submit a project, log the build as it happens, show up Sunday and
-          demo it. One room, one plate of pizza, one week at a time.
+          demo it. One room, one plate of pizza, two weeks at a time.
         </p>
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/events/the-egg-001"
-            className="rounded-full bg-ink px-6 py-3 font-mono text-sm text-cream transition-transform hover:scale-[1.03]"
-          >
-            The Egg — #001 →
-          </Link>
+          {event && (
+            <Link
+              href={`/events/${event.slug}`}
+              className="rounded-full bg-ink px-6 py-3 font-mono text-sm text-cream transition-transform hover:scale-[1.03]"
+            >
+              {event.title} →
+            </Link>
+          )}
           <Link
             href="/projects"
             className="rounded-full border border-ink-3 px-6 py-3 font-mono text-sm transition-colors hover:border-ink-2 hover:bg-cream"

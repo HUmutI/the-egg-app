@@ -1,0 +1,21 @@
+import { asc, desc, gte } from "drizzle-orm";
+import { db } from "@/db";
+import { events } from "@/db/schema";
+
+// A Sunday runs noon to past midnight, so an event stays "current" for a
+// day after it starts — submissions and voting happen while it's live.
+const LIVE_FOR_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The Sunday people should be looking at right now: today's if one is on,
+ * otherwise the next one coming up, otherwise the most recent one.
+ */
+export async function getCurrentEvent() {
+  const since = new Date(Date.now() - LIVE_FOR_MS);
+  const upcoming = await db.query.events.findFirst({
+    where: gte(events.startsAt, since),
+    orderBy: asc(events.startsAt),
+  });
+  if (upcoming) return upcoming;
+  return db.query.events.findFirst({ orderBy: desc(events.startsAt) });
+}

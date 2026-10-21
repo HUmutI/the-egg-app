@@ -4,7 +4,8 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { events, projectEvents, projectParticipants, projects, users } from "@/db/schema";
+import { projectEvents, projectParticipants, projects, users } from "@/db/schema";
+import { getCurrentEvent } from "@/lib/events";
 import { generateProjectThumbnail } from "@/lib/thumbnail";
 
 function slugify(title: string) {
@@ -20,9 +21,7 @@ function slugify(title: string) {
 export async function createProject(formData: FormData) {
   const { userId } = await auth.protect();
 
-  const event = await db.query.events.findFirst({
-    where: eq(events.slug, "the-egg-001"),
-  });
+  const event = await getCurrentEvent();
   if (!event || event.pitchPhase !== "SUBMISSIONS_OPEN") {
     throw new Error("Submissions aren't open yet — they open on the day, near the end of the event.");
   }

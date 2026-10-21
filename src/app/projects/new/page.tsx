@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { events } from "@/db/schema";
+import { getCurrentEvent } from "@/lib/events";
 import { SiteHeader } from "@/components/site-header";
 import { createProject } from "./actions";
 
@@ -16,9 +14,7 @@ const CLOSED_COPY: Record<string, string> = {
 export default async function NewProject() {
   await auth.protect();
 
-  const event = await db.query.events.findFirst({
-    where: eq(events.slug, "the-egg-001"),
-  });
+  const event = await getCurrentEvent();
   const submissionsOpen = event?.pitchPhase === "SUBMISSIONS_OPEN";
 
   if (!submissionsOpen) {

@@ -363,36 +363,40 @@ button:hover .egg-tilt {
   border-top: 1px dashed var(--ink-3);
 }
 
-/* ── hero scene (components/hero-scene.tsx): pizza swings, egg leans after it ── */
+/* ── hero scene (components/hero-scene.tsx): egg types, glances at the pizza, goes back to work ── */
 .hs {
   animation: hs-enter 0.8s var(--ease-out) 0.55s both;
 }
-.hs-pizza,
 .hs-egg,
-.hs-mouth,
+.hs-eyes,
 .hs-arm,
-.hs-drip {
+.hs-steam {
   transform-box: view-box;
 }
-.hs-pizza {
-  transform-origin: 438px 22px;
-  animation: hs-swing 3.4s ease-in-out infinite;
-}
 .hs-egg {
-  transform-origin: 200px 272px;
-  animation: hs-lean 3.4s ease-in-out infinite;
+  transform-origin: 220px 272px;
+  animation: hs-lean 7s ease-in-out infinite;
 }
-.hs-mouth {
-  transform-origin: 236px 156px;
-  animation: hs-chomp 3.4s ease-in-out infinite;
+.hs-eyes {
+  animation: hs-glance 7s ease-in-out infinite;
 }
 .hs-arm {
-  transform-origin: 162px 178px;
+  transform-origin: 186px 206px;
   animation: hs-type 0.24s ease-in-out infinite alternate;
 }
-.hs-drip {
-  transform-origin: 293px 150px;
-  animation: hs-drip 3.4s ease-in-out infinite;
+.hs-arm--r {
+  transform-origin: 254px 196px;
+  animation-delay: -0.12s;
+}
+.hs-steam {
+  transform-origin: 330px 190px;
+  animation: hs-steam 2.6s ease-in-out infinite;
+}
+.hs-steam--2 {
+  animation-delay: -0.9s;
+}
+.hs-steam--3 {
+  animation-delay: -1.7s;
 }
 .hs-cursor {
   animation: hs-blink 1s steps(2, start) infinite;
@@ -411,38 +415,41 @@ button:hover .egg-tilt {
     transform: translateY(0);
   }
 }
-/* the line pivots far off to the right, so a few degrees reads as the slice being lowered and lifted */
-@keyframes hs-swing {
-  0%,
-  100% {
-    transform: rotate(4deg);
-  }
-  50% {
-    transform: rotate(-4deg);
-  }
-}
 @keyframes hs-lean {
   0%,
+  58%,
+  84%,
   100% {
-    transform: rotate(-2deg);
+    transform: rotate(0deg);
   }
-  50% {
-    transform: rotate(4deg);
+  64%,
+  78% {
+    transform: rotate(2.5deg);
   }
 }
-@keyframes hs-chomp {
+@keyframes hs-glance {
   0%,
-  36%,
-  64%,
+  58%,
+  84%,
   100% {
-    transform: scaleY(1);
+    transform: translate(0, 0);
   }
-  43%,
-  57% {
-    transform: scaleY(0.18);
+  63%,
+  79% {
+    transform: translate(5px, 1px);
   }
-  50% {
-    transform: scaleY(1);
+}
+@keyframes hs-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scaleX(0.9);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px) scaleX(1.1);
   }
 }
 @keyframes hs-type {
@@ -451,15 +458,6 @@ button:hover .egg-tilt {
   }
   to {
     transform: rotate(4deg);
-  }
-}
-@keyframes hs-drip {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-  50% {
-    transform: scaleY(1.7);
   }
 }
 @keyframes hs-blink {
@@ -481,11 +479,10 @@ button:hover .egg-tilt {
 @media (prefers-reduced-motion: reduce) {
   .egg-idle,
   .hs,
-  .hs-pizza,
   .hs-egg,
-  .hs-mouth,
+  .hs-eyes,
   .hs-arm,
-  .hs-drip,
+  .hs-steam,
   .hs-cursor,
   .hs-typed {
     animation: none;

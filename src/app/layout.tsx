@@ -3,11 +3,28 @@ import type { Metadata, Viewport } from "next";
 import { InkDefs } from "@/components/ink-defs";
 import "./globals.css";
 
+const description =
+  "Where egg-club builders ship. Submit projects, log the build, show up Sunday.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://app.the-egg.club"),
   title: "The Egg — app",
-  description:
-    "Where egg-club builders ship. Submit projects, log the build, show up Sunday.",
+  description,
   icons: { icon: "/favicon.svg" },
+  openGraph: {
+    type: "website",
+    siteName: "The Egg",
+    title: "The Egg — Pitch it. Ship it.",
+    description,
+    url: "/",
+    images: [{ url: "/og.jpg", width: 1200, height: 685, alt: "The Egg" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "The Egg — Pitch it. Ship it.",
+    description,
+    images: ["/og.jpg"],
+  },
 };
 
 export const viewport: Viewport = {

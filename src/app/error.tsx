@@ -21,10 +21,7 @@ export default function Error({
         <p className="mt-4 max-w-sm text-ink-2">
           Something went wrong on our end, not yours.
         </p>
-        <button
-          onClick={() => reset()}
-          className="mt-8 rounded-full bg-ink px-6 py-3 font-mono text-sm text-cream transition-transform hover:scale-[1.03]"
-        >
+        <button onClick={() => reset()} className="btn mt-8">
           try again
         </button>
       </main>

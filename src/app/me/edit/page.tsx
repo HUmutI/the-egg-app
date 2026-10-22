@@ -36,14 +36,14 @@ export default async function EditProfile() {
                   alt=""
                   width={64}
                   height={64}
-                  className="rounded-full border border-ink-3"
+                  className="h-16 w-16 rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink-3 object-cover"
                 />
               )}
               <input
                 name="avatar"
                 type="file"
                 accept="image/*"
-                className="text-sm file:mr-4 file:rounded-full file:border file:border-ink-3 file:bg-cream file:px-4 file:py-2 file:font-mono file:text-xs file:text-ink"
+                className="text-sm text-ink-2 file:mr-4 file:rounded-full file:border file:border-ink-3 file:bg-cream file:px-4 file:py-2 file:font-sans file:text-xs file:font-semibold file:text-ink"
               />
             </div>
           </label>
@@ -58,7 +58,7 @@ export default async function EditProfile() {
               maxLength={280}
               defaultValue={me?.bio ?? ""}
               placeholder="What are you into? What are you building?"
-              className="rounded-xl border border-ink-3 bg-cream px-4 py-3 outline-none focus:border-ink-2"
+              className="field"
             />
           </label>
 
@@ -71,21 +71,15 @@ export default async function EditProfile() {
               type="url"
               defaultValue={me?.linkedinUrl ?? ""}
               placeholder="https://linkedin.com/in/…"
-              className="rounded-xl border border-ink-3 bg-cream px-4 py-3 outline-none focus:border-ink-2"
+              className="field"
             />
           </label>
 
           <div className="mt-4 flex items-center gap-4">
-            <button
-              type="submit"
-              className="rounded-full bg-ink px-6 py-3 font-mono text-sm text-cream transition-transform hover:scale-[1.03]"
-            >
+            <button type="submit" className="btn">
               save
             </button>
-            <Link
-              href="/me"
-              className="font-mono text-sm text-ink-2 transition-colors hover:text-ink"
-            >
+            <Link href="/me" className="btn btn--ghost">
               cancel
             </Link>
           </div>

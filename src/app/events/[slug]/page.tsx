@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { and, eq, inArray } from "drizzle-orm";
@@ -8,6 +7,9 @@ import { eventApplications, events, likes, projectEvents, projects } from "@/db/
 import { SiteHeader } from "@/components/site-header";
 import { Reveal } from "@/components/reveal";
 import { WordReveal } from "@/components/word-reveal";
+import { EmptyState } from "@/components/empty-state";
+import { ProjectCard, Chip } from "@/components/project-card";
+import { HandEgg } from "@/components/hand-egg";
 import { applyToEvent, toggleLike } from "./actions";
 
 export const revalidate = 30;
@@ -23,12 +25,35 @@ function formatDate(d: Date) {
   }).format(d);
 }
 
-const PITCH_COPY: Record<string, string> = {
-  NOT_STARTED: "Pitch round hasn't started.",
-  SUBMISSIONS_OPEN: "Still building — pitch round opens once submissions close.",
-  SUBMISSIONS_CLOSED: "Submissions are closed. Voting opens soon.",
-  VOTING: "Voting is open.",
-  RESULTS: "Voting's closed — here's what won.",
+const PHASES = [
+  { key: "NOT_STARTED", label: "building", time: "all day" },
+  { key: "SUBMISSIONS_OPEN", label: "submit", time: "~20:00" },
+  { key: "SUBMISSIONS_CLOSED", label: "demos", time: "21:30" },
+  { key: "VOTING", label: "voting", time: "after demos" },
+  { key: "RESULTS", label: "results", time: "before the metro" },
+] as const;
+
+const PITCH_COPY: Record<string, { title: string; body: string }> = {
+  NOT_STARTED: {
+    title: "The pitch round hasn't started.",
+    body: "It opens near the end of the day. Until then: build. Nobody's judging a thing yet.",
+  },
+  SUBMISSIONS_OPEN: {
+    title: "Still building — submissions are open.",
+    body: "Get your project in while the window's open. The pitch round starts once submissions close.",
+  },
+  SUBMISSIONS_CLOSED: {
+    title: "Submissions are closed. Demos first.",
+    body: "Five minutes each, everybody claps. Voting opens right after.",
+  },
+  VOTING: {
+    title: "Voting is open.",
+    body: "One heart per project. Vote for the thing you wish you'd built.",
+  },
+  RESULTS: {
+    title: "Voting's closed — here's what won.",
+    body: "Hearts, not scores. The order below is the room's.",
+  },
 };
 
 const SUBMIT_LABEL: Record<string, string> = {
@@ -38,6 +63,16 @@ const SUBMIT_LABEL: Record<string, string> = {
   VOTING: "submissions closed",
   RESULTS: "submissions closed",
 };
+
+const DAY = [
+  { time: "12:00", title: "Doors", body: "Coffee, introductions, a wall of sticky notes." },
+  { time: "12:30", title: "Crack", body: "Sixty-second idea pitches. Half-baked is the house style." },
+  { time: "13:15", title: "Nest", body: "Teams form around whatever sounds most fun." },
+  { time: "13:30", title: "Incubate", body: "Heads down. Build it, break it, build it again." },
+  { time: "18:00", title: "Pizza", body: "Non-negotiable. The second, better idea shows up here." },
+  { time: "21:30", title: "Hatch", body: "Five-minute demos, everybody claps. Then the vote." },
+  { time: "23:00", title: "Afterglow", body: "Cold pizza, the last metro, a group chat all week." },
+];
 
 export default async function EventPage({
   params,
@@ -102,143 +137,187 @@ export default async function EventPage({
 
   const tabs = [
     { key: "info", label: "info" },
-    { key: "projects", label: "projects" },
+    { key: "projects", label: "projects", count: eventProjects.length },
     { key: "pitch", label: "pitch" },
   ];
+
+  const phaseIndex = PHASES.findIndex((p) => p.key === event.pitchPhase);
+  const pitch = PITCH_COPY[event.pitchPhase];
+  const ranked = eventProjects
+    .slice()
+    .sort((a, b) => (likeCounts.get(b.id) ?? 0) - (likeCounts.get(a.id) ?? 0));
 
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-[clamp(16px,4vw,56px)] py-16">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-[clamp(16px,4vw,56px)] py-12 sm:py-16">
         <Reveal>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
-            {formatDate(event.startsAt)}
-          </p>
-          <h1 className="mt-3 font-display text-[clamp(32px,6vw,56px)] font-medium leading-[1.05]">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
+              {formatDate(event.startsAt)}
+            </p>
+            <Chip tone="ghost">Nº {String(event.number).padStart(3, "0")}</Chip>
+          </div>
+          <h1 className="mt-3 font-display text-[clamp(36px,6.4vw,60px)] font-medium leading-[1.02]">
             <WordReveal>{event.title}</WordReveal>
           </h1>
+          {event.tagline && (
+            <p className="hand mt-2 text-2xl sm:text-3xl">{event.tagline}</p>
+          )}
           {event.description && (
-            <p className="mt-6 max-w-xl text-lg text-ink-2">
-              {event.description}
-            </p>
+            <p className="mt-5 max-w-xl text-lg text-ink-2">{event.description}</p>
           )}
         </Reveal>
 
-        <div className="mt-10 flex flex-wrap gap-3">
+        <div className="mt-8 flex flex-wrap items-center gap-3">
           <form action={applyToEvent}>
             <input type="hidden" name="eventSlug" value={slug} />
             <button
               type="submit"
               disabled={!event.applicationsOpen || !!myApplication}
-              className="rounded-full bg-ink px-6 py-3 font-mono text-sm text-cream transition-transform enabled:hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-60"
+              className={`btn ${myApplication?.status === "APPROVED" ? "is-off !border-solid !border-mint-deep !text-mint-deep" : ""}`}
             >
               {applyLabel}
             </button>
           </form>
           {event.pitchPhase === "SUBMISSIONS_OPEN" ? (
-            <Link
-              href="/projects/new"
-              className="rounded-full border border-ink-3 px-6 py-3 font-mono text-sm transition-colors hover:border-ink-2 hover:bg-cream"
-            >
+            <Link href="/projects/new" className="btn btn--ghost">
               {SUBMIT_LABEL[event.pitchPhase]}
             </Link>
           ) : (
-            <span className="cursor-not-allowed rounded-full border border-ink-3 px-6 py-3 font-mono text-sm text-ink-2 opacity-60">
-              {SUBMIT_LABEL[event.pitchPhase]}
-            </span>
+            <span className="btn is-off">{SUBMIT_LABEL[event.pitchPhase]}</span>
           )}
         </div>
 
-        <nav className="mt-16 flex gap-6 border-b border-ink-3 font-mono text-sm">
+        <nav className="mt-14 flex gap-6 border-b border-ink-3 font-sans text-sm font-medium">
           {tabs.map((t) => (
             <Link
               key={t.key}
               href={t.key === "info" ? `/events/${slug}` : `/events/${slug}?tab=${t.key}`}
-              className={
-                t.key === tab
-                  ? "border-b-2 border-ink pb-3 font-medium"
-                  : "pb-3 text-ink-2 transition-colors hover:text-ink"
-              }
+              className={`tab flex items-center gap-1.5 ${t.key === tab ? "is-active" : ""}`}
             >
               {t.label}
+              {t.count ? (
+                <span className="rounded-full bg-ink px-1.5 py-px font-mono text-[10px] text-cream">
+                  {t.count}
+                </span>
+              ) : null}
             </Link>
           ))}
         </nav>
 
         {tab === "info" && (
-          <section className="mt-8 space-y-6">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
-                when
-              </p>
-              <p className="mt-1 text-ink-2">
-                Sunday. Doors around noon, demos in the evening, pizza
-                somewhere in between.
-              </p>
-            </div>
-            {event.location && (
+          <section className="mt-10 grid grid-cols-1 gap-12 md:grid-cols-[1fr_1.15fr]">
+            <div className="space-y-7">
               <div>
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
-                  where
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">when</p>
+                <p className="mt-1.5 text-ink-2">
+                  Sunday. Doors around noon, demos in the evening, pizza somewhere in between.
                 </p>
-                <p className="mt-1 text-ink-2">{event.location}</p>
               </div>
-            )}
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
-                who
-              </p>
-              <p className="mt-1 text-ink-2">
-                Builders — anyone who comes to make, not to watch.
-              </p>
+              {event.location && (
+                <div>
+                  <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">where</p>
+                  <p className="mt-1.5 text-ink-2">{event.location}</p>
+                </div>
+              )}
+              <div>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">who</p>
+                <p className="mt-1.5 text-ink-2">
+                  Builders — anyone who comes to make, not to watch.
+                  {event.capacity ? ` Room for ${event.capacity}.` : ""}
+                </p>
+              </div>
+              <div>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">how it works</p>
+                <p className="mt-1.5 text-ink-2">
+                  Submit a project, log the build as you go, show it off at the end of the day.
+                  Projects attached to this event are eligible for the pitch round once voting opens.
+                </p>
+              </div>
             </div>
+
             <div>
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
-                how it works
-              </p>
-              <p className="mt-1 text-ink-2">
-                Submit a project, log the build as you go, show it off at the
-                end of the day. Projects attached to this event are eligible
-                for the pitch round once voting opens.
-              </p>
+              <div className="flex items-baseline justify-between border-t border-ink pt-3">
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">the day</p>
+                <p className="font-display text-base italic text-ink-2">noon to midnight, roughly</p>
+              </div>
+              <ol className="mt-4">
+                {DAY.map((s, i) => (
+                  <li
+                    key={s.time}
+                    className="group grid grid-cols-[52px_14px_1fr] items-baseline gap-x-3 border-b border-ink-3/60 py-3 last:border-b-0"
+                  >
+                    <time className="font-mono text-xs tabular-nums tracking-[0.08em] text-ink-2">{s.time}</time>
+                    <span
+                      className={`block h-3.5 w-3 self-center rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink transition-transform group-hover:scale-125 ${
+                        i === 5 ? "bg-tomato" : i === 4 ? "bg-peach" : "bg-lav"
+                      }`}
+                    />
+                    <div>
+                      <h3 className="font-display text-lg font-medium italic leading-none">{s.title}</h3>
+                      <p className="mt-1 text-sm text-ink-2">{s.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           </section>
         )}
 
         {tab === "projects" && (
-          <section className="mt-8">
+          <section className="mt-10">
             {eventProjects.length === 0 ? (
-              <p className="text-ink-2">Nothing submitted yet. Be first →</p>
+              event.pitchPhase === "SUBMISSIONS_OPEN" ? (
+                <EmptyState
+                  note="be first"
+                  title={<>Nothing&rsquo;s been submitted yet.</>}
+                  body="The window is open. A title, one line about it, a link if there is one — that's enough."
+                  action={
+                    <Link href="/projects/new" className="btn">
+                      submit a project →
+                    </Link>
+                  }
+                />
+              ) : event.pitchPhase === "NOT_STARTED" ? (
+                <EmptyState
+                  note="this could be you"
+                  title={<>Nothing&rsquo;s hatched yet.</>}
+                  body={
+                    <>
+                      Projects show up here on the day, once teams have something to show.
+                      Until then the carton&rsquo;s empty — <em className="font-display">on purpose.</em>
+                    </>
+                  }
+                  action={
+                    <>
+                      <span className="btn is-off btn--sm">submissions open on the day</span>
+                      <Link href="/projects" className="btn btn--ghost btn--sm">
+                        see past projects
+                      </Link>
+                    </>
+                  }
+                />
+              ) : (
+                <EmptyState
+                  note="quiet one"
+                  tone="peach"
+                  title="Nobody submitted this round."
+                  body="It happens. The pizza was still good."
+                />
+              )
             ) : (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 {eventProjects.map((p, i) => (
                   <Reveal key={p.id} delay={(i % 3) * 0.1}>
-                    <Link
-                      href={`/projects/${p.slug}`}
-                      style={{ ["--tilt" as string]: i % 2 === 0 ? "-1.5deg" : "1.5deg" }}
-                      className="egg-card block overflow-hidden rounded-2xl border border-ink-3 bg-cream"
-                    >
-                      <div className="aspect-[3/2] w-full bg-lav">
-                        {p.thumbnailUrl && (
-                          <Image
-                            src={p.thumbnailUrl}
-                            alt={p.title}
-                            width={400}
-                            height={267}
-                            className="h-full w-full object-cover"
-                          />
-                        )}
-                      </div>
-                      <div className="p-5">
-                        <h3 className="font-display text-lg font-medium">
-                          {p.title}
-                        </h3>
-                        <p className="mt-1 line-clamp-2 text-sm text-ink-2">
-                          {p.preview}
-                        </p>
-                      </div>
-                    </Link>
+                    <ProjectCard
+                      project={p}
+                      index={i}
+                      meta={
+                        <Chip tone="ghost">♥ {likeCounts.get(p.id) ?? 0}</Chip>
+                      }
+                    />
                   </Reveal>
                 ))}
               </div>
@@ -247,58 +326,109 @@ export default async function EventPage({
         )}
 
         {tab === "pitch" && (
-          <section className="mt-8">
-            <p className="font-mono text-sm text-ink-2">
-              {PITCH_COPY[event.pitchPhase]}
-            </p>
-
-            {event.pitchPhase === "VOTING" || event.pitchPhase === "RESULTS" ? (
-              <ol className="mt-6 space-y-3">
-                {eventProjects
-                  .slice()
-                  .sort(
-                    (a, b) =>
-                      (likeCounts.get(b.id) ?? 0) - (likeCounts.get(a.id) ?? 0),
-                  )
-                  .map((p) => (
-                    <li
-                      key={p.id}
-                      className="flex items-center justify-between rounded-xl border border-ink-3 bg-cream px-5 py-4"
+          <section className="mt-10">
+            <ol className="grid grid-cols-5 gap-1 sm:gap-2" aria-label="pitch round phases">
+              {PHASES.map((p, i) => {
+                const done = i < phaseIndex;
+                const now = i === phaseIndex;
+                return (
+                  <li key={p.key} className="min-w-0">
+                    <div
+                      className={`h-1.5 rounded-full ${
+                        now ? "bg-yolk" : done ? "bg-ink" : "bg-ink-3/60"
+                      }`}
+                    />
+                    <p
+                      className={`mt-2 truncate font-mono text-[10px] uppercase tracking-[0.12em] ${
+                        now ? "text-ink" : "text-ink-2"
+                      }`}
                     >
-                      <Link href={`/projects/${p.slug}`} className="font-medium">
-                        {p.title}
-                      </Link>
-                      {event.pitchPhase === "VOTING" ? (
-                        <form action={toggleLike} className="flex items-center gap-2">
-                          <input type="hidden" name="projectSlug" value={p.slug} />
-                          <input type="hidden" name="eventSlug" value={slug} />
-                          <button
-                            type="submit"
-                            className={
-                              likedByMe.has(p.id)
-                                ? "rounded-full bg-tomato px-4 py-2 font-mono text-xs text-cream"
-                                : "rounded-full border border-ink-3 px-4 py-2 font-mono text-xs transition-colors hover:border-ink-2"
-                            }
-                          >
-                            ♥ {likeCounts.get(p.id) ?? 0}
-                          </button>
-                        </form>
-                      ) : (
-                        <span className="font-mono text-xs text-ink-2">
-                          ♥ {likeCounts.get(p.id) ?? 0}
+                      {p.label}
+                    </p>
+                    <p className="hidden truncate font-mono text-[10px] text-ink-3 sm:block">{p.time}</p>
+                  </li>
+                );
+              })}
+            </ol>
+
+            <div className="mt-8 flex items-start gap-5">
+              <div className="hidden shrink-0 sm:block">
+                <HandEgg
+                  seed={41 + phaseIndex}
+                  fill={phaseIndex >= 3 ? "yolk" : phaseIndex >= 1 ? "mint" : "lav"}
+                  size={56}
+                  shape={{ lean: -6 }}
+                  idle
+                />
+              </div>
+              <div>
+                <h2 className="font-display text-[clamp(22px,2.6vw,30px)] font-medium leading-[1.1]">
+                  {pitch.title}
+                </h2>
+                <p className="mt-2 max-w-md text-ink-2">{pitch.body}</p>
+                {event.pitchPhase !== "VOTING" &&
+                  event.pitchPhase !== "RESULTS" &&
+                  eventProjects.length > 0 && (
+                    <p className="mt-3 font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
+                      {eventProjects.length} project{eventProjects.length === 1 ? "" : "s"} entered so far
+                    </p>
+                  )}
+              </div>
+            </div>
+
+            {(event.pitchPhase === "VOTING" || event.pitchPhase === "RESULTS") &&
+              (ranked.length === 0 ? (
+                <div className="mt-8">
+                  <EmptyState
+                    compact
+                    note="quiet one"
+                    tone="peach"
+                    title="Nothing made it to the pitch round."
+                    body="No approved projects were attached to this Sunday."
+                  />
+                </div>
+              ) : (
+                <ol className="mt-8 space-y-3">
+                  {ranked.map((p, i) => {
+                    const count = likeCounts.get(p.id) ?? 0;
+                    const winner = event.pitchPhase === "RESULTS" && i === 0 && count > 0;
+                    return (
+                      <li
+                        key={p.id}
+                        className={`egg-card flex items-center gap-4 rounded-2xl border bg-cream px-5 py-4 ${
+                          winner ? "border-ink" : "border-ink-3"
+                        }`}
+                        style={{ ["--tilt" as string]: "0deg" }}
+                      >
+                        <span className="w-8 shrink-0 font-display text-2xl font-light italic text-pink-deep">
+                          {i + 1}
                         </span>
-                      )}
-                    </li>
-                  ))}
-              </ol>
-            ) : (
-              eventProjects.length > 0 && (
-                <p className="mt-4 text-ink-2">
-                  {eventProjects.length} project
-                  {eventProjects.length === 1 ? "" : "s"} entered so far.
-                </p>
-              )
-            )}
+                        <div className="min-w-0 flex-1">
+                          <Link href={`/projects/${p.slug}`} className="font-display text-lg font-medium leading-tight hover:underline">
+                            {p.title}
+                          </Link>
+                          <p className="truncate text-sm text-ink-2">{p.preview}</p>
+                        </div>
+                        {winner && <span className="hand hidden rotate-[-6deg] text-2xl sm:block">winner!</span>}
+                        {event.pitchPhase === "VOTING" ? (
+                          <form action={toggleLike}>
+                            <input type="hidden" name="projectSlug" value={p.slug} />
+                            <input type="hidden" name="eventSlug" value={slug} />
+                            <button
+                              type="submit"
+                              className={`btn btn--ghost btn--xs btn--tomato ${likedByMe.has(p.id) ? "is-on" : ""}`}
+                            >
+                              ♥ {count}
+                            </button>
+                          </form>
+                        ) : (
+                          <Chip tone={winner ? "yolk" : "ghost"}>♥ {count}</Chip>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              ))}
           </section>
         )}
       </main>

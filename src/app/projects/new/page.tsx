@@ -32,10 +32,7 @@ export default async function NewProject() {
             {event ? CLOSED_COPY[event.pitchPhase] : "No event is set up yet."}
           </p>
           {event && (
-            <Link
-              href={`/events/${event.slug}`}
-              className="mt-8 inline-block rounded-full border border-ink-3 px-6 py-3 font-mono text-sm transition-colors hover:border-ink-2 hover:bg-cream"
-            >
+            <Link href={`/events/${event.slug}`} className="btn btn--ghost mt-8">
               back to {event.title} →
             </Link>
           )}
@@ -65,7 +62,7 @@ export default async function NewProject() {
               required
               maxLength={60}
               placeholder="Egg Tracker 3000"
-              className="rounded-xl border border-ink-3 bg-cream px-4 py-3 outline-none focus:border-ink-2"
+              className="field"
             />
           </label>
 
@@ -78,7 +75,7 @@ export default async function NewProject() {
               required
               maxLength={100}
               placeholder="What it does, in one breath."
-              className="rounded-xl border border-ink-3 bg-cream px-4 py-3 outline-none focus:border-ink-2"
+              className="field"
             />
           </label>
 
@@ -90,7 +87,7 @@ export default async function NewProject() {
               name="description"
               rows={5}
               placeholder="The full story. Markdown's fine."
-              className="rounded-xl border border-ink-3 bg-cream px-4 py-3 outline-none focus:border-ink-2"
+              className="field"
             />
           </label>
 
@@ -103,7 +100,7 @@ export default async function NewProject() {
                 name="githubUrl"
                 type="url"
                 placeholder="https://github.com/…"
-                className="rounded-xl border border-ink-3 bg-cream px-4 py-3 outline-none focus:border-ink-2"
+                className="field"
               />
             </label>
             <label className="flex flex-col gap-2">
@@ -114,16 +111,13 @@ export default async function NewProject() {
                 name="demoUrl"
                 type="url"
                 placeholder="https://…"
-                className="rounded-xl border border-ink-3 bg-cream px-4 py-3 outline-none focus:border-ink-2"
+                className="field"
               />
             </label>
           </div>
 
-          <button
-            type="submit"
-            className="mt-4 self-start rounded-full bg-ink px-6 py-3 font-mono text-sm text-cream transition-transform hover:scale-[1.03]"
-          >
-            submit to The Egg — #001
+          <button type="submit" className="btn mt-4 self-start">
+            submit to {event.title} →
           </button>
         </form>
       </main>

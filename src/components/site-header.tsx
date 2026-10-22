@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { Show, SignInButton, UserButton } from "@clerk/nextjs";
-import Image from "next/image";
 import Link from "next/link";
 
 function AuthSlot() {
@@ -8,16 +7,12 @@ function AuthSlot() {
     <>
       <Show when="signed-out">
         <SignInButton mode="modal">
-          <button className="rounded-full border border-ink-3 px-4 py-2 font-mono text-xs tracking-wide transition-colors hover:border-ink-2 hover:bg-cream">
-            sign in
-          </button>
+          <button className="btn btn--ghost btn--sm">sign in</button>
         </SignInButton>
       </Show>
       <Show when="signed-in">
-        <Link
-          href="/me"
-          className="rounded-full border border-ink-3 px-4 py-2 font-mono text-xs tracking-wide transition-colors hover:border-ink-2 hover:bg-cream"
-        >
+        <Link href="/me" className="btn btn--ghost btn--sm">
+          <EggMark size={14} />
           your egg
         </Link>
         <UserButton />
@@ -26,20 +21,41 @@ function AuthSlot() {
   );
 }
 
+function EggMark({ size = 22 }: { size?: number }) {
+  return (
+    <svg viewBox="-8 -8 216 276" width={size} height={size} aria-hidden="true" className="egg-tilt">
+      <path
+        d="M100 4C150 4 196 92 196 162c0 58-42 94-96 94S4 220 4 162C4 92 50 4 100 4Z"
+        fill="#fdf3d7"
+        stroke="#2a1b2e"
+        strokeWidth={14}
+      />
+      <circle cx={100} cy={168} r={50} fill="#ffc531" stroke="#2a1b2e" strokeWidth={12} />
+    </svg>
+  );
+}
+
 export function SiteHeader() {
   return (
-    <header className="flex h-[72px] items-center justify-between px-[clamp(16px,4vw,56px)]">
+    <header className="flex h-[72px] items-center justify-between gap-3 px-[clamp(16px,4vw,56px)]">
       <Link
         href="/"
-        className="flex items-center gap-2 font-display text-[22px] font-medium tracking-tight"
+        className="flex items-center gap-2.5 font-display text-[22px] font-semibold tracking-tight"
       >
-        <Image src="/favicon.svg" alt="" width={24} height={24} />
-        the egg <span className="text-ink-2 font-mono text-sm">/ app</span>
+        <EggMark />
+        the egg
+        <span className="ml-0.5 font-mono text-xs font-normal uppercase tracking-[0.12em] text-ink-2">
+          / app
+        </span>
       </Link>
-      <div className="flex items-center gap-3">
-        <Suspense
-          fallback={<div className="h-9 w-20 rounded-full bg-ink-3/30" />}
+      <div className="flex items-center gap-2 sm:gap-3">
+        <Link
+          href="/projects"
+          className="hidden rounded-full px-3 py-2 font-sans text-sm font-medium text-ink-2 transition-colors hover:bg-cream hover:text-ink sm:inline-block"
         >
+          projects
+        </Link>
+        <Suspense fallback={<div className="h-9 w-20 rounded-full bg-ink-3/30" />}>
           <AuthSlot />
         </Suspense>
       </div>

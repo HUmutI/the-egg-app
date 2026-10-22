@@ -116,6 +116,17 @@
     font: inherit;
     color: inherit;
   }
+
+  ::selection {
+    background: var(--yolk);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--tomato);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
 }
 
 .hand {
@@ -129,6 +140,13 @@
    the-egg-club sets this per element; the Tailwind `font-display`
    utility here only sets font-family, so it's missing without this. */
 .font-display {
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+  letter-spacing: -0.02em;
+}
+.font-display em,
+em.font-display {
+  font-style: italic;
   font-variation-settings: "SOFT" 100, "WONK" 1;
 }
 
@@ -136,9 +154,222 @@
   transition:
     transform 0.35s var(--ease-spring),
     box-shadow 0.35s var(--ease-out);
-  box-shadow: 0 1px 0 var(--ink-3);
+  box-shadow:
+    0 1px 0 var(--ink-3),
+    0 0 0 1px rgba(253, 248, 239, 0.6) inset;
 }
 .egg-card:hover {
   transform: translateY(-6px) rotate(var(--tilt, -1.5deg));
-  box-shadow: 0 14px 28px -12px rgba(31, 23, 34, 0.25);
+  box-shadow:
+    0 14px 28px -12px rgba(31, 23, 34, 0.25),
+    0 0 0 1px rgba(253, 248, 239, 0.6) inset;
+}
+
+/* ── buttons: the-egg-club's .btn, ported. Ink pill, yolk slides up on hover. ── */
+.btn {
+  --b-bg: var(--ink);
+  --b-fg: var(--cream);
+  --b-hover: var(--yolk);
+  --b-hover-fg: var(--ink);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 24px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--b-bg);
+  color: var(--b-fg);
+  font-family: var(--f-sans);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 0.35s var(--ease-spring),
+    box-shadow 0.35s var(--ease-out),
+    color 0.3s,
+    border-color 0.3s;
+}
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--b-hover);
+  border-radius: inherit;
+  transform: translateY(102%);
+  transition: transform 0.45s var(--ease-out);
+}
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  color: var(--b-hover-fg);
+  box-shadow: 0 10px 20px -12px rgba(31, 23, 34, 0.45);
+}
+.btn:hover:not(:disabled)::before {
+  transform: translateY(0);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: none;
+}
+.btn:disabled,
+.btn.is-off {
+  cursor: not-allowed;
+  --b-bg: transparent;
+  --b-fg: var(--ink-2);
+  border-color: var(--ink-3);
+  border-style: dashed;
+}
+.btn.is-off::before,
+.btn:disabled::before {
+  display: none;
+}
+.btn--ghost {
+  --b-bg: var(--cream);
+  --b-fg: var(--ink);
+  --b-hover: var(--ink);
+  --b-hover-fg: var(--cream);
+  border-color: var(--ink-3);
+}
+.btn--ghost:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+.btn--sm {
+  padding: 10px 16px;
+  font-size: 13px;
+}
+.btn--xs {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+.btn--tomato {
+  --b-hover: var(--tomato);
+  --b-hover-fg: var(--cream);
+}
+.btn--tomato.btn--ghost:hover:not(:disabled) {
+  border-color: var(--tomato);
+}
+.btn.is-on {
+  --b-bg: var(--tomato);
+  --b-fg: var(--cream);
+  --b-hover: var(--ink);
+  --b-hover-fg: var(--cream);
+  border-color: var(--tomato);
+}
+
+/* ── inputs ── */
+.field {
+  width: 100%;
+  border: 1.5px solid var(--ink-3);
+  border-radius: 14px;
+  background: var(--cream);
+  padding: 12px 16px;
+  outline: none;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+.field::placeholder {
+  color: var(--ink-3);
+}
+.field:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 4px rgba(244, 181, 42, 0.35);
+  outline: none;
+}
+
+/* ── tabs ── */
+.tab {
+  position: relative;
+  padding: 0 2px 12px;
+  color: var(--ink-2);
+  transition: color 0.25s;
+}
+.tab::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s var(--ease-out);
+}
+.tab:hover {
+  color: var(--ink);
+}
+.tab.is-active {
+  color: var(--ink);
+}
+.tab.is-active::after {
+  transform: scaleX(1);
+}
+
+/* ── the shared hand-drawn egg (see components/hand-egg.tsx) ── */
+.ink-wobble {
+  filter: url(#egg-wobble);
+}
+.egg-idle {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: egg-idle 4.2s ease-in-out infinite;
+}
+@keyframes egg-idle {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+.egg-tilt {
+  transform-box: fill-box;
+  transform-origin: 50% 80%;
+  transition: transform 0.5s var(--ease-spring);
+}
+a:hover .egg-tilt,
+button:hover .egg-tilt {
+  transform: rotate(-10deg) translateY(-2px);
+}
+
+/* a highlighter stroke behind a word, like the-egg-club's .hl */
+.hl {
+  padding: 0 0.08em;
+  background: linear-gradient(transparent 56%, var(--hl, var(--yolk)) 56%, var(--hl, var(--yolk)) 90%, transparent 90%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.hl--lav {
+  --hl: var(--lav);
+}
+.hl--mint {
+  --hl: var(--mint);
+}
+.hl--peach {
+  --hl: var(--peach);
+}
+
+.dash-rule {
+  border-top: 1px dashed var(--ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .egg-idle {
+    animation: none;
+  }
+  .egg-card,
+  .btn,
+  .tab::after {
+    transition: none;
+  }
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
-import { HeroEgg } from "@/components/hero-egg";
+import { HeroScene } from "@/components/hero-scene";
 import { WordReveal, PopIn } from "@/components/word-reveal";
 import { Reveal } from "@/components/reveal";
 import { HandEgg } from "@/components/hand-egg";
@@ -57,27 +57,22 @@ export default async function Home() {
       <SiteHeader />
 
       <main className="flex flex-1 flex-col items-center px-[clamp(16px,4vw,56px)] pb-16 pt-16 text-center sm:pt-20">
-        <div className="relative">
-          <HeroEgg />
-          <span className="hand pointer-events-none absolute -right-14 top-0 rotate-[12deg] text-2xl sm:-right-20">
-            fresh!
-          </span>
-        </div>
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
           {event ? formatNext(event) : "every other sunday"}
         </p>
         <h1 className="mt-4 max-w-2xl font-display text-[clamp(36px,6.4vw,68px)] font-medium leading-[1.02]">
-          <WordReveal>Don&rsquo;t pitch it.</WordReveal>{" "}
-          <PopIn>
+          <WordReveal>Pitch it.</WordReveal>{" "}
+          <PopIn className="relative">
             <mark className="rounded bg-yolk px-2 text-ink">Ship it.</mark>
+            <span className="hand pointer-events-none absolute -right-4 top-full mt-1 whitespace-nowrap rotate-[-7deg] text-2xl font-normal tracking-normal sm:-right-10 sm:text-3xl">
+              same Sunday.
+            </span>
           </PopIn>
         </h1>
-        <p className="mt-6 max-w-md text-balance text-ink-2">
-          Submit a project, log the build as it happens, show up Sunday and
-          demo it. One room, one plate of pizza, two weeks at a time.
-        </p>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+        <HeroScene className="mt-10 w-[min(100%,440px)] sm:mt-12" />
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           {event && (
             <Link href={`/events/${event.slug}`} className="btn">
               {event.title} →

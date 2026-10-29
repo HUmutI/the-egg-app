@@ -27,10 +27,10 @@ function formatDate(d: Date) {
 
 const PHASES = [
   { key: "NOT_STARTED", label: "building", time: "all day" },
-  { key: "SUBMISSIONS_OPEN", label: "submit", time: "~20:00" },
-  { key: "SUBMISSIONS_CLOSED", label: "demos", time: "21:30" },
+  { key: "SUBMISSIONS_OPEN", label: "submit", time: "~18:30" },
+  { key: "SUBMISSIONS_CLOSED", label: "demos", time: "19:00" },
   { key: "VOTING", label: "voting", time: "after demos" },
-  { key: "RESULTS", label: "results", time: "before the metro" },
+  { key: "RESULTS", label: "results", time: "by 20:00" },
 ] as const;
 
 const PITCH_COPY: Record<string, { title: string; body: string }> = {
@@ -65,13 +65,13 @@ const SUBMIT_LABEL: Record<string, string> = {
 };
 
 const DAY = [
-  { time: "12:00", title: "Doors", body: "Coffee, introductions, a wall of sticky notes." },
-  { time: "12:30", title: "Crack", body: "Sixty-second idea pitches. Half-baked is the house style." },
-  { time: "13:15", title: "Nest", body: "Teams form around whatever sounds most fun." },
-  { time: "13:30", title: "Incubate", body: "Heads down. Build it, break it, build it again." },
+  { time: "10:30", title: "Doors", body: "Coffee, introductions, a wall of sticky notes." },
+  { time: "11:00", title: "Crack", body: "Sixty-second idea pitches. Half-baked is the house style." },
+  { time: "11:30", title: "Nest", body: "Teams form around whatever sounds most fun." },
+  { time: "12:00", title: "Incubate", body: "Heads down. Build it, break it, build it again." },
   { time: "18:00", title: "Pizza", body: "Non-negotiable. The second, better idea shows up here." },
-  { time: "21:30", title: "Hatch", body: "Five-minute demos, everybody claps. Then the vote." },
-  { time: "23:00", title: "Afterglow", body: "Cold pizza, the last metro, a group chat all week." },
+  { time: "19:00", title: "Hatch", body: "Hacking stops. Five-minute pitches, everybody claps. Then the vote." },
+  { time: "20:00", title: "Afterglow", body: "Lights out. Cold pizza, the metro home, a group chat all week." },
 ];
 
 export default async function EventPage({
@@ -213,7 +213,7 @@ export default async function EventPage({
               <div>
                 <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">when</p>
                 <p className="mt-1.5 text-ink-2">
-                  Sunday. Doors around noon, demos in the evening, pizza somewhere in between.
+                  Sunday. Doors at 10:30, pitches at 19:00, done by 20:00. Pizza somewhere in between.
                 </p>
               </div>
               {event.location && (
@@ -241,7 +241,7 @@ export default async function EventPage({
             <div>
               <div className="flex items-baseline justify-between border-t border-ink pt-3">
                 <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">the day</p>
-                <p className="font-display text-base italic text-ink-2">noon to midnight, roughly</p>
+                <p className="font-display text-base italic text-ink-2">morning to evening, roughly</p>
               </div>
               <ol className="mt-4">
                 {DAY.map((s, i) => (

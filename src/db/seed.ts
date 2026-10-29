@@ -12,7 +12,7 @@ async function main() {
       description:
         "Bring a laptop, an idea, or just yourself. By the end of the day someone will have shipped something that didn't exist that morning.",
       location: "ODTÜ, Ankara",
-      startsAt: new Date("2026-11-08T12:00:00+03:00"), // first upcoming Sunday — adjust if wrong
+      startsAt: new Date("2026-11-08T10:30:00+03:00"), // first upcoming Sunday — adjust if wrong
       applicationMode: "REQUIRES_APPROVAL",
       applicationsOpen: false,
       pitchPhase: "NOT_STARTED",

@@ -4,6 +4,7 @@ import { getCurrentEvent } from "@/lib/events";
 import { listPeople } from "@/lib/people";
 import { ensureUser } from "@/lib/users";
 import { FormDraft } from "@/components/form-draft";
+import { ImageShrink } from "@/components/image-shrink";
 import { SiteHeader } from "@/components/site-header";
 import { SubmitButton } from "@/components/submit-button";
 import { createProject } from "./actions";
@@ -63,6 +64,7 @@ export default async function NewProject() {
         </p>
 
         <FormDraft formId="new-project" storageKey={`new-project:${event.id}`} />
+        <ImageShrink formId="new-project" />
         <form id="new-project" action={createProject} className="mt-10 flex flex-col gap-6">
           <label className="flex flex-col gap-2">
             <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
@@ -141,7 +143,7 @@ export default async function NewProject() {
             <input
               name="cover"
               type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
+              accept="image/*"
               className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
             />
           </label>
@@ -153,7 +155,7 @@ export default async function NewProject() {
             <input
               name="teamPhoto"
               type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
+              accept="image/*"
               className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
             />
           </label>

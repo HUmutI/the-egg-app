@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { ImageShrink } from "@/components/image-shrink";
 import { SiteHeader } from "@/components/site-header";
 import { SubmitButton } from "@/components/submit-button";
 import { db } from "@/db";
@@ -35,7 +36,8 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
           {project.title}
         </h1>
 
-        <form action={updateProject} className="mt-10 flex flex-col gap-6">
+        <ImageShrink formId="edit-project" />
+        <form id="edit-project" action={updateProject} className="mt-10 flex flex-col gap-6">
           <input type="hidden" name="slug" value={slug} />
 
           <label className="flex flex-col gap-2">
@@ -77,7 +79,7 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
             <input
               name="cover"
               type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
+              accept="image/*"
               className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
             />
           </label>
@@ -90,7 +92,7 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
             <input
               name="teamPhoto"
               type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
+              accept="image/*"
               className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
             />
           </label>

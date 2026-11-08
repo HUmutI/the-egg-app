@@ -1,7 +1,7 @@
 import { put } from "@vercel/blob";
 
 const MAX_BYTES = 4 * 1024 * 1024;
-const TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+const TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif", "image/heic", "image/heif"]);
 
 /**
  * Store an uploaded image (a screenshot, a team photo) in Vercel Blob.
@@ -16,7 +16,7 @@ export async function uploadImage(
   if (!TYPES.has(file.type)) throw new Error(`${label} must be a PNG, JPG, WebP or GIF.`);
   if (file.size > MAX_BYTES) throw new Error(`${label} must be under 4MB.`);
 
-  const ext = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+  const ext = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1].replace("heif", "heic");
   const blob = await put(`${folder}/${Date.now()}.${ext}`, file, {
     access: "public",
     contentType: file.type,

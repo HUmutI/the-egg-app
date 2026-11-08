@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
-import { asc, ne } from "drizzle-orm";
-import { db } from "@/db";
-import { users } from "@/db/schema";
 import { getCurrentEvent } from "@/lib/events";
+import { listPeople } from "@/lib/people";
 import { ensureUser } from "@/lib/users";
+import { FormDraft } from "@/components/form-draft";
 import { SiteHeader } from "@/components/site-header";
 import { SubmitButton } from "@/components/submit-button";
 import { createProject } from "./actions";
@@ -47,11 +46,7 @@ export default async function NewProject() {
     );
   }
 
-  const people = await db
-    .select({ id: users.id, name: users.name, username: users.username })
-    .from(users)
-    .where(ne(users.id, userId))
-    .orderBy(asc(users.name));
+  const people = (await listPeople()).filter((p) => p.id !== userId);
 
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
@@ -67,7 +62,8 @@ export default async function NewProject() {
           One submission per team. Whoever fills this in becomes the lead; teammates can also join from the project page afterwards.
         </p>
 
-        <form action={createProject} className="mt-10 flex flex-col gap-6">
+        <FormDraft formId="new-project" storageKey={`new-project:${event.id}`} />
+        <form id="new-project" action={createProject} className="mt-10 flex flex-col gap-6">
           <label className="flex flex-col gap-2">
             <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
               project / team name
@@ -134,6 +130,10 @@ export default async function NewProject() {
             </label>
           </div>
 
+          <p className="-mt-2 text-xs text-ink-2">
+            Text here survives a refresh; pictures don&rsquo;t, you&rsquo;ll need to pick them again.
+          </p>
+
           <label className="flex flex-col gap-2">
             <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
               cover <span className="normal-case tracking-normal">(screenshot, photo — under 4MB)</span>
@@ -164,7 +164,7 @@ export default async function NewProject() {
             </legend>
             {people.length === 0 ? (
               <p className="text-sm text-ink-2">
-                Nobody else has signed in yet. Teammates can join from the project page once they do.
+                Nobody else has an account yet. Teammates can join from the project page once they sign up.
               </p>
             ) : (
               <div className="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto rounded-2xl border border-ink-3 bg-cream p-3 sm:grid-cols-2">

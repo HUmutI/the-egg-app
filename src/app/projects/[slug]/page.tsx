@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { auth } from "@clerk/nextjs/server";
-import { asc, desc, eq, notInArray } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { EmptyState } from "@/components/empty-state";
@@ -10,6 +10,7 @@ import { TeamList } from "@/components/team-avatars";
 import { db } from "@/db";
 import { events, likes, projectEvents, projectUpdates, projects, users } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
+import { listPeople } from "@/lib/people";
 import { getTeam } from "@/lib/team";
 import {
   addMember,
@@ -65,14 +66,8 @@ export default async function ProjectPage({
 
   if (project.status === "DELISTED" && !canManage) notFound();
 
-  const memberIds = team.map((m) => m.id);
-  const addable = canManage
-    ? await db
-        .select({ id: users.id, name: users.name })
-        .from(users)
-        .where(memberIds.length > 0 ? notInArray(users.id, memberIds) : undefined)
-        .orderBy(asc(users.name))
-    : [];
+  const memberIds = new Set(team.map((m) => m.id));
+  const addable = canManage ? (await listPeople()).filter((p) => !memberIds.has(p.id)) : [];
 
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">

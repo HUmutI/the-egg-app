@@ -6,6 +6,7 @@ import { users } from "@/db/schema";
 import { getCurrentEvent } from "@/lib/events";
 import { ensureUser } from "@/lib/users";
 import { SiteHeader } from "@/components/site-header";
+import { SubmitButton } from "@/components/submit-button";
 import { createProject } from "./actions";
 
 const CLOSED_COPY: Record<string, string> = {
@@ -175,9 +176,9 @@ export default async function NewProject() {
             )}
           </fieldset>
 
-          <button type="submit" className="btn mt-4 self-start">
+          <SubmitButton className="btn mt-4 self-start" pending="uploading, hold on…">
             submit to {event.title} →
-          </button>
+          </SubmitButton>
         </form>
       </main>
     </div>

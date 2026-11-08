@@ -1,7 +1,7 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
-import { inArray } from "drizzle-orm";
+import { and, eq, gte, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -45,6 +45,23 @@ export async function createProject(formData: FormData) {
   if (!title || !preview) {
     throw new Error("Title and a short description are required");
   }
+
+  // Double-click guard: the same lead submitting the same title to this
+  // Sunday within ten minutes is a retry, not a second project.
+  const recent = await db
+    .select({ slug: projects.slug })
+    .from(projects)
+    .innerJoin(projectEvents, eq(projectEvents.projectId, projects.id))
+    .where(
+      and(
+        eq(projects.launchLeadId, userId),
+        eq(projectEvents.eventId, event.id),
+        eq(projects.title, title),
+        gte(projects.createdAt, new Date(Date.now() - 10 * 60 * 1000)),
+      ),
+    )
+    .limit(1);
+  if (recent[0]) redirect(`/projects/${recent[0].slug}`);
 
   const [thumbnailUrl, teamPhotoUrl] = await Promise.all([
     uploadCover(formData.get("cover")),

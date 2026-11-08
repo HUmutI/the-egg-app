@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
+import { SubmitButton } from "@/components/submit-button";
 import { db } from "@/db";
 import { projects } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
@@ -85,9 +86,9 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
           </label>
 
           <div className="mt-4 flex flex-wrap gap-3">
-            <button type="submit" className="btn">
+            <SubmitButton className="btn" pending="saving…">
               save →
-            </button>
+            </SubmitButton>
             <Link href={`/projects/${slug}`} className="btn btn--ghost">
               cancel
             </Link>

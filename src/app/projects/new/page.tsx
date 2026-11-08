@@ -109,7 +109,7 @@ export default async function NewProject() {
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <label className="flex flex-col gap-2">
               <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
-                github
+                github <span className="normal-case tracking-normal">(optional)</span>
               </span>
               <input
                 name="githubUrl"
@@ -120,7 +120,7 @@ export default async function NewProject() {
             </label>
             <label className="flex flex-col gap-2">
               <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
-                demo / link
+                demo / link <span className="normal-case tracking-normal">(optional)</span>
               </span>
               <input
                 name="demoUrl"
@@ -128,6 +128,9 @@ export default async function NewProject() {
                 placeholder="https://…"
                 className="field"
               />
+              <span className="text-xs text-ink-2">
+                If your project is live somewhere — a deployed app, a video, a Figma — drop the link here.
+              </span>
             </label>
           </div>
 

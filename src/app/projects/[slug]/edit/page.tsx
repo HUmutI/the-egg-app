@@ -54,8 +54,13 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
               <input name="githubUrl" type="url" defaultValue={project.githubUrl ?? ""} placeholder="https://github.com/…" className="field" />
             </label>
             <label className="flex flex-col gap-2">
-              <span className="font-mono text-xs uppercase tracking-wide text-ink-2">demo / link</span>
+              <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
+                demo / link <span className="normal-case tracking-normal">(optional)</span>
+              </span>
               <input name="demoUrl" type="url" defaultValue={project.demoUrl ?? ""} placeholder="https://…" className="field" />
+              <span className="text-xs text-ink-2">
+                If your project is live somewhere — a deployed app, a video, a Figma — drop the link here.
+              </span>
             </label>
           </div>
 

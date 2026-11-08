@@ -1,5 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import { auth } from "@clerk/nextjs/server";
+import { SignInButton } from "@clerk/nextjs";
+import { and, eq, inArray } from "drizzle-orm";
+import { db } from "@/db";
+import { likes } from "@/db/schema";
+import { HeartButton } from "@/components/heart-button";
+import { toggleLike } from "@/app/events/[slug]/actions";
 import { SiteHeader } from "@/components/site-header";
 import { Reveal } from "@/components/reveal";
 import { EmptyState } from "@/components/empty-state";
@@ -8,6 +15,7 @@ import { HandEgg, EGG_FILL_CYCLE } from "@/components/hand-egg";
 import { TeamAvatars } from "@/components/team-avatars";
 import { getCurrentEvent } from "@/lib/events";
 import { loadSubmissionsByEvent, type Submission } from "@/lib/submissions";
+import type React from "react";
 
 export const revalidate = 30;
 
@@ -20,7 +28,52 @@ function sundayDate(d: Date) {
   }).format(d);
 }
 
-function SubmissionRow({ s, index, showRank }: { s: Submission; index: number; showRank: boolean }) {
+function Heart({
+  s,
+  eventSlug,
+  voting,
+  userId,
+  liked,
+  mine,
+}: {
+  s: Submission;
+  eventSlug: string;
+  voting: boolean;
+  userId: string | null;
+  liked: boolean;
+  mine: boolean;
+}) {
+  const tone = s.hearts > 0 ? "yolk" : "ghost";
+  if (!voting) return <Chip tone={tone}>♥ {s.hearts}</Chip>;
+  if (mine) return <Chip tone="yolk">your team · ♥ {s.hearts}</Chip>;
+  if (!userId)
+    return (
+      <SignInButton mode="modal">
+        <button type="button" className="btn btn--ghost btn--sm btn--tomato min-w-[72px]">
+          ♥ {s.hearts}
+        </button>
+      </SignInButton>
+    );
+  return (
+    <form action={toggleLike}>
+      <input type="hidden" name="projectSlug" value={s.slug} />
+      <input type="hidden" name="eventSlug" value={eventSlug} />
+      <HeartButton count={s.hearts} liked={liked} />
+    </form>
+  );
+}
+
+function SubmissionRow({
+  s,
+  index,
+  showRank,
+  heart,
+}: {
+  s: Submission;
+  index: number;
+  showRank: boolean;
+  heart: React.ReactNode;
+}) {
   const fill = EGG_FILL_CYCLE[index % EGG_FILL_CYCLE.length];
   const photo = s.thumbnailUrl ?? s.teamPhotoUrl;
   return (
@@ -54,7 +107,7 @@ function SubmissionRow({ s, index, showRank }: { s: Submission; index: number; s
           <Link href={`/projects/${s.slug}`} className="font-display text-lg font-medium leading-tight hover:underline sm:text-xl">
             {s.title}
           </Link>
-          <Chip tone={showRank && index === 0 && s.hearts > 0 ? "yolk" : "ghost"}>♥ {s.hearts}</Chip>
+          <span className="ml-auto">{heart}</span>
         </div>
         <p className="mt-1.5 text-sm text-ink-2 sm:text-[15px]">{s.preview}</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -84,10 +137,21 @@ function SubmissionRow({ s, index, showRank }: { s: Submission; index: number; s
 }
 
 export default async function ProjectsIndex() {
-  const [groups, current] = await Promise.all([
+  const [groups, current, { userId }] = await Promise.all([
     loadSubmissionsByEvent({ publicOnly: true }),
     getCurrentEvent(),
+    auth(),
   ]);
+
+  const allIds = groups.flatMap((g) => g.submissions.map((s) => s.id));
+  const myLikes = new Set<string>();
+  if (userId && allIds.length > 0) {
+    const mine = await db
+      .select({ projectId: likes.projectId })
+      .from(likes)
+      .where(and(eq(likes.userId, userId), inArray(likes.projectId, allIds)));
+    for (const l of mine) myLikes.add(l.projectId);
+  }
 
   const total = groups.reduce((n, g) => n + g.submissions.length, 0);
   const nonEmpty = groups.filter((g) => g.submissions.length > 0 || g.event.id === current?.id);
@@ -114,6 +178,11 @@ export default async function ProjectsIndex() {
               <Link href="/projects/new" className="btn btn--sm">
                 submit yours →
               </Link>
+            )}
+            {current?.pitchPhase === "VOTING" && (
+              <span className="rounded-full bg-tomato px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-cream">
+                voting open — tap the hearts
+              </span>
             )}
           </div>
         </div>
@@ -170,7 +239,21 @@ export default async function ProjectsIndex() {
                     <ol className="mt-6 space-y-4">
                       {submissions.map((s, i) => (
                         <Reveal key={s.id} delay={(i % 3) * 0.08}>
-                          <SubmissionRow s={s} index={i} showRank={ranked} />
+                          <SubmissionRow
+                            s={s}
+                            index={i}
+                            showRank={ranked}
+                            heart={
+                              <Heart
+                                s={s}
+                                eventSlug={event.slug}
+                                voting={event.pitchPhase === "VOTING"}
+                                userId={userId ?? null}
+                                liked={myLikes.has(s.id)}
+                                mine={!!userId && s.team.some((m) => m.id === userId)}
+                              />
+                            }
+                          />
                         </Reveal>
                       ))}
                     </ol>

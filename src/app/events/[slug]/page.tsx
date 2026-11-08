@@ -337,6 +337,25 @@ export default async function EventPage({
                           <Chip tone="ghost">♥ {likeCounts.get(p.id) ?? 0}</Chip>
                         </>
                       }
+                      action={
+                        event.pitchPhase === "VOTING" ? (
+                          myTeams.has(p.id) ? (
+                            <Chip tone="yolk">your team</Chip>
+                          ) : !userId ? (
+                            <SignInButton mode="modal">
+                              <button type="button" className="btn btn--ghost btn--sm btn--tomato min-w-[72px]">
+                                ♥ {likeCounts.get(p.id) ?? 0}
+                              </button>
+                            </SignInButton>
+                          ) : (
+                            <form action={toggleLike}>
+                              <input type="hidden" name="projectSlug" value={p.slug} />
+                              <input type="hidden" name="eventSlug" value={slug} />
+                              <HeartButton count={likeCounts.get(p.id) ?? 0} liked={likedByMe.has(p.id)} />
+                            </form>
+                          )
+                        ) : undefined
+                      }
                     />
                   </Reveal>
                 ))}

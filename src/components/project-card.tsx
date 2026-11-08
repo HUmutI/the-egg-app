@@ -16,6 +16,7 @@ export function ProjectCard({
   index = 0,
   badge,
   meta,
+  action,
 }: {
   project: {
     slug: string;
@@ -26,11 +27,14 @@ export function ProjectCard({
   index?: number;
   badge?: ReactNode;
   meta?: ReactNode;
+  /** Interactive content (a vote button) rendered beside the card, outside its link. */
+  action?: ReactNode;
 }) {
   const fill = EGG_FILL_CYCLE[index % EGG_FILL_CYCLE.length];
   const eggFill = EGG_FILL_CYCLE[(index + 2) % EGG_FILL_CYCLE.length];
 
   return (
+    <div className="relative">
     <Link
       href={`/projects/${project.slug}`}
       style={{ ["--tilt" as string]: index % 2 === 0 ? "-1.5deg" : "1.5deg" }}
@@ -69,8 +73,11 @@ export function ProjectCard({
         <h3 className="font-display text-lg font-medium leading-tight">{project.title}</h3>
         <p className="mt-1.5 line-clamp-2 text-sm text-ink-2">{project.preview}</p>
         {meta && <div className="mt-3 flex flex-wrap items-center gap-2">{meta}</div>}
+        {action && <div className="h-9" aria-hidden="true" />}
       </div>
     </Link>
+    {action && <div className="absolute bottom-4 right-4">{action}</div>}
+    </div>
   );
 }
 

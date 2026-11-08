@@ -1,56 +1,124 @@
+import Image from "next/image";
 import Link from "next/link";
-import { desc, eq, inArray } from "drizzle-orm";
 import { SiteHeader } from "@/components/site-header";
 import { Reveal } from "@/components/reveal";
 import { EmptyState } from "@/components/empty-state";
-import { ProjectCard, Chip } from "@/components/project-card";
-import { db } from "@/db";
-import { likes, projects } from "@/db/schema";
+import { Chip } from "@/components/project-card";
+import { HandEgg, EGG_FILL_CYCLE } from "@/components/hand-egg";
+import { TeamAvatars } from "@/components/team-avatars";
 import { getCurrentEvent } from "@/lib/events";
+import { loadSubmissionsByEvent, type Submission } from "@/lib/submissions";
 
 export const revalidate = 30;
 
+function sundayDate(d: Date) {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Istanbul",
+  }).format(d);
+}
+
+function SubmissionRow({ s, index, showRank }: { s: Submission; index: number; showRank: boolean }) {
+  const fill = EGG_FILL_CYCLE[index % EGG_FILL_CYCLE.length];
+  const photo = s.thumbnailUrl ?? s.teamPhotoUrl;
+  return (
+    <li
+      className="egg-card grid grid-cols-[96px_1fr] gap-4 rounded-[var(--radius-egg)] border border-ink-3 bg-cream p-4 sm:grid-cols-[160px_1fr] sm:gap-6 sm:p-5"
+      style={{ ["--tilt" as string]: index % 2 === 0 ? "-0.6deg" : "0.6deg" }}
+    >
+      <Link href={`/projects/${s.slug}`} className="relative block aspect-[3/2] overflow-hidden rounded-xl border border-ink-3 bg-butter">
+        {photo ? (
+          <Image src={photo} alt={s.title} width={320} height={214} className="h-full w-full object-cover" />
+        ) : (
+          <div className="grid h-full w-full place-items-center">
+            <HandEgg seed={11 + index * 7} fill={fill} size={40} shape={{ lean: index % 2 === 0 ? -5 : 6 }} />
+          </div>
+        )}
+        {s.teamPhotoUrl && s.thumbnailUrl && (
+          <Image
+            src={s.teamPhotoUrl}
+            alt={`${s.title} team`}
+            width={64}
+            height={64}
+            className="absolute bottom-1.5 right-1.5 h-10 w-10 rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink object-cover sm:h-12 sm:w-12"
+          />
+        )}
+      </Link>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          {showRank && (
+            <span className="font-display text-xl font-light italic leading-none text-pink-deep">{index + 1}</span>
+          )}
+          <Link href={`/projects/${s.slug}`} className="font-display text-lg font-medium leading-tight hover:underline sm:text-xl">
+            {s.title}
+          </Link>
+          <Chip tone={showRank && index === 0 && s.hearts > 0 ? "yolk" : "ghost"}>♥ {s.hearts}</Chip>
+        </div>
+        <p className="mt-1.5 text-sm text-ink-2 sm:text-[15px]">{s.preview}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="inline-flex items-center gap-2">
+            <TeamAvatars members={s.team} size={22} />
+            <span className="truncate text-xs text-ink-2">{s.team.map((m) => m.name).join(", ")}</span>
+          </span>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {s.githubUrl && (
+            <a href={s.githubUrl} target="_blank" rel="noreferrer" className="btn btn--ghost btn--xs">
+              github →
+            </a>
+          )}
+          {s.demoUrl && (
+            <a href={s.demoUrl} target="_blank" rel="noreferrer" className="btn btn--ghost btn--xs">
+              demo →
+            </a>
+          )}
+          <Link href={`/projects/${s.slug}`} className="btn btn--ghost btn--xs">
+            details
+          </Link>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 export default async function ProjectsIndex() {
-  const [list, event] = await Promise.all([
-    db
-      .select()
-      .from(projects)
-      .where(eq(projects.status, "APPROVED"))
-      .orderBy(desc(projects.createdAt)),
+  const [groups, current] = await Promise.all([
+    loadSubmissionsByEvent({ publicOnly: true }),
     getCurrentEvent(),
   ]);
 
-  const likeRows =
-    list.length > 0
-      ? await db
-          .select({ projectId: likes.projectId })
-          .from(likes)
-          .where(inArray(likes.projectId, list.map((p) => p.id)))
-      : [];
-  const likeCounts = new Map<string, number>();
-  for (const l of likeRows) likeCounts.set(l.projectId, (likeCounts.get(l.projectId) ?? 0) + 1);
-
-  const submissionsOpen = event?.pitchPhase === "SUBMISSIONS_OPEN";
+  const total = groups.reduce((n, g) => n + g.submissions.length, 0);
+  const nonEmpty = groups.filter((g) => g.submissions.length > 0 || g.event.id === current?.id);
+  const submissionsOpen = current?.pitchPhase === "SUBMISSIONS_OPEN";
 
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-[clamp(16px,4vw,56px)] py-12 sm:py-16">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-[clamp(16px,4vw,56px)] py-12 sm:py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">the feed</p>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">submissions</p>
             <h1 className="mt-3 font-display text-[clamp(32px,5vw,52px)] font-medium leading-[1.05]">
               Everything shipped so far.
             </h1>
           </div>
-          {list.length > 0 && (
-            <p className="font-display text-lg italic text-ink-2">
-              {list.length} project{list.length === 1 ? "" : "s"}, and counting
-            </p>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            {total > 0 && (
+              <p className="font-display text-lg italic text-ink-2">
+                {total} project{total === 1 ? "" : "s"}, and counting
+              </p>
+            )}
+            {submissionsOpen && (
+              <Link href="/projects/new" className="btn btn--sm">
+                submit yours →
+              </Link>
+            )}
+          </div>
         </div>
 
-        {list.length === 0 ? (
+        {total === 0 ? (
           <div className="mt-10">
             <EmptyState
               note="this could be you"
@@ -58,8 +126,8 @@ export default async function ProjectsIndex() {
               body={
                 submissionsOpen
                   ? "Submissions are open right now. Be the first egg in."
-                  : event
-                    ? `The first projects land on the day — ${event.title}. Until then, nothing to see, which is kind of the point.`
+                  : current
+                    ? `The first projects land on the day — ${current.title}. Until then, nothing to see, which is kind of the point.`
                     : "The first Sunday hasn't been scheduled yet."
               }
               action={
@@ -67,25 +135,49 @@ export default async function ProjectsIndex() {
                   <Link href="/projects/new" className="btn">
                     submit a project →
                   </Link>
-                ) : event ? (
-                  <Link href={`/events/${event.slug}`} className="btn btn--ghost">
-                    {event.title} →
+                ) : current ? (
+                  <Link href={`/events/${current.slug}`} className="btn btn--ghost">
+                    {current.title} →
                   </Link>
                 ) : null
               }
             />
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {list.map((p, i) => (
-              <Reveal key={p.id} delay={(i % 3) * 0.1}>
-                <ProjectCard
-                  project={p}
-                  index={i}
-                  meta={<Chip tone="ghost">♥ {likeCounts.get(p.id) ?? 0}</Chip>}
-                />
-              </Reveal>
-            ))}
+          <div className="mt-12 space-y-16">
+            {nonEmpty.map(({ event, submissions }) => {
+              const ranked = event.pitchPhase === "VOTING" || event.pitchPhase === "RESULTS";
+              return (
+                <section key={event.id}>
+                  <Reveal>
+                    <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-ink pt-4">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Link href={`/events/${event.slug}`} className="font-display text-2xl font-medium hover:underline">
+                          {event.title}
+                        </Link>
+                        <Chip tone="ghost">Nº {String(event.number).padStart(3, "0")}</Chip>
+                        {event.pitchPhase === "VOTING" && <Chip tone="tomato">voting now</Chip>}
+                        {event.pitchPhase === "SUBMISSIONS_OPEN" && <Chip tone="mint">submissions open</Chip>}
+                      </div>
+                      <p className="font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
+                        {sundayDate(event.startsAt)} · {submissions.length} project{submissions.length === 1 ? "" : "s"}
+                      </p>
+                    </div>
+                  </Reveal>
+                  {submissions.length === 0 ? (
+                    <p className="mt-6 font-display text-lg italic text-ink-2">Nothing submitted yet for this Sunday.</p>
+                  ) : (
+                    <ol className="mt-6 space-y-4">
+                      {submissions.map((s, i) => (
+                        <Reveal key={s.id} delay={(i % 3) * 0.08}>
+                          <SubmissionRow s={s} index={i} showRank={ranked} />
+                        </Reveal>
+                      ))}
+                    </ol>
+                  )}
+                </section>
+              );
+            })}
           </div>
         )}
       </main>

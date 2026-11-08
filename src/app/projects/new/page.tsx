@@ -142,6 +142,18 @@ export default async function NewProject() {
             />
           </label>
 
+          <label className="flex flex-col gap-2">
+            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
+              team photo <span className="normal-case tracking-normal">(optional, under 4MB)</span>
+            </span>
+            <input
+              name="teamPhoto"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
+            />
+          </label>
+
           <fieldset className="flex flex-col gap-2">
             <legend className="font-mono text-xs uppercase tracking-wide text-ink-2">
               teammates <span className="normal-case tracking-normal">(you&rsquo;re in by default)</span>

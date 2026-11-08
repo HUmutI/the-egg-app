@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { projectEvents, projectParticipants, projects, users } from "@/db/schema";
 import { getCurrentEvent } from "@/lib/events";
-import { uploadCover } from "@/lib/upload";
+import { uploadCover, uploadTeamPhoto } from "@/lib/upload";
 import { ensureUser } from "@/lib/users";
 
 function slugify(title: string) {
@@ -46,7 +46,10 @@ export async function createProject(formData: FormData) {
     throw new Error("Title and a short description are required");
   }
 
-  const thumbnailUrl = await uploadCover(formData.get("cover"));
+  const [thumbnailUrl, teamPhotoUrl] = await Promise.all([
+    uploadCover(formData.get("cover")),
+    uploadTeamPhoto(formData.get("teamPhoto")),
+  ]);
 
   // Only ids that actually exist in `users`, never the lead twice.
   const wanted = formData
@@ -75,6 +78,7 @@ export async function createProject(formData: FormData) {
       githubUrl,
       demoUrl,
       thumbnailUrl,
+      teamPhotoUrl,
       launchLeadId: userId,
       // The pitchPhase gate above is the moderation step — only open
       // during the submission window — so projects publish immediately.

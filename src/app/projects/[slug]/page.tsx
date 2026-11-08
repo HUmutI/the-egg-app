@@ -175,6 +175,15 @@ export default async function ProjectPage({
               </form>
             )}
           </div>
+          {project.teamPhotoUrl && (
+            <Image
+              src={project.teamPhotoUrl}
+              alt={`${project.title} — the team`}
+              width={768}
+              height={512}
+              className="mt-4 w-full rounded-2xl border border-ink-3 bg-cream object-cover"
+            />
+          )}
           <div className="mt-4">
             <TeamList members={team}>
               {(m) =>

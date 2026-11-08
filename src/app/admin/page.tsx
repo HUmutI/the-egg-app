@@ -7,7 +7,7 @@ import { db } from "@/db";
 import { applicationModeEnum, eventApplications, pitchPhaseEnum, users } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
 import { createEvent, setApplicationStatus, setPitchPhase, setProjectStatus, updateEvent } from "./actions";
-import { loadSubmissionsByEvent } from "./data";
+import { loadSubmissionsByEvent } from "@/lib/submissions";
 
 const PHASE_LABEL: Record<string, string> = {
   NOT_STARTED: "building",
@@ -79,9 +79,9 @@ export default async function AdminPage() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-mono text-xs text-ink-2">{userCount} people signed in so far</span>
-            <a href="/admin/export" className="btn btn--ghost btn--xs">
-              all submissions · csv
-            </a>
+            <Link href="/projects" className="btn btn--ghost btn--xs">
+              public archive →
+            </Link>
           </div>
         </div>
 
@@ -100,11 +100,9 @@ export default async function AdminPage() {
                     {submissions.length === 1 ? "" : "s"}
                   </p>
                 </div>
-                {submissions.length > 0 && (
-                  <a href={`/admin/export?event=${e.slug}`} className="btn btn--ghost btn--xs">
-                    csv
-                  </a>
-                )}
+                <Link href={`/events/${e.slug}?tab=projects`} className="btn btn--ghost btn--xs">
+                  view →
+                </Link>
               </div>
 
               <div className="mt-5">

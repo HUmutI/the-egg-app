@@ -103,6 +103,8 @@ export const projects = pgTable("projects", {
   blogUrl: text("blog_url"),
   thumbnailUrl: text("thumbnail_url"),
   thumbnailPrompt: text("thumbnail_prompt"),
+  // Optional group photo of the team, uploaded on submit or from the edit page.
+  teamPhotoUrl: text("team_photo_url"),
   launchLeadId: text("launch_lead_id")
     .notNull()
     .references(() => users.id),

@@ -71,6 +71,19 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
             />
           </label>
 
+          <label className="flex flex-col gap-2">
+            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
+              {project.teamPhotoUrl ? "replace team photo" : "team photo"}{" "}
+              <span className="normal-case tracking-normal">(optional, under 4MB)</span>
+            </span>
+            <input
+              name="teamPhoto"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
+            />
+          </label>
+
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="submit" className="btn">
               save →

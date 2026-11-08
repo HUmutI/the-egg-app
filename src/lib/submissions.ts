@@ -12,6 +12,7 @@ export interface Submission {
   githubUrl: string | null;
   demoUrl: string | null;
   thumbnailUrl: string | null;
+  teamPhotoUrl: string | null;
   status: string;
   createdAt: Date;
   hearts: number;
@@ -20,8 +21,14 @@ export interface Submission {
 
 export type EventRow = typeof events.$inferSelect;
 
-/** Every Sunday with everything submitted to it, newest Sunday first, most hearts first within it. */
-export async function loadSubmissionsByEvent(): Promise<Array<{ event: EventRow; submissions: Submission[] }>> {
+/**
+ * Every Sunday with everything submitted to it, newest Sunday first, most
+ * hearts first within it (then submission order). Pass `publicOnly` to drop
+ * delisted projects for the public archive.
+ */
+export async function loadSubmissionsByEvent(
+  opts: { publicOnly?: boolean } = {},
+): Promise<Array<{ event: EventRow; submissions: Submission[] }>> {
   const allEvents = await db.select().from(events).orderBy(desc(events.startsAt));
   if (allEvents.length === 0) return [];
 
@@ -31,7 +38,8 @@ export async function loadSubmissionsByEvent(): Promise<Array<{ event: EventRow;
     .innerJoin(projects, eq(projectEvents.projectId, projects.id))
     .where(inArray(projectEvents.eventId, allEvents.map((e) => e.id)));
 
-  const projectIds = rows.map((r) => r.project.id);
+  const visible = opts.publicOnly ? rows.filter((r) => r.project.status === "APPROVED") : rows;
+  const projectIds = visible.map((r) => r.project.id);
   const [teams, likeRows] = await Promise.all([
     getTeams(projectIds),
     projectIds.length > 0
@@ -43,7 +51,7 @@ export async function loadSubmissionsByEvent(): Promise<Array<{ event: EventRow;
 
   return allEvents.map((event) => ({
     event,
-    submissions: rows
+    submissions: visible
       .filter((r) => r.eventId === event.id)
       .map(({ project: p }) => ({
         id: p.id,
@@ -54,6 +62,7 @@ export async function loadSubmissionsByEvent(): Promise<Array<{ event: EventRow;
         githubUrl: p.githubUrl,
         demoUrl: p.demoUrl,
         thumbnailUrl: p.thumbnailUrl,
+        teamPhotoUrl: p.teamPhotoUrl,
         status: p.status,
         createdAt: p.createdAt,
         hearts: hearts.get(p.id) ?? 0,

@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { projectEvents, events, projectParticipants, projects, projectUpdates, users } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
-import { uploadCover } from "@/lib/upload";
+import { uploadCover, uploadTeamPhoto } from "@/lib/upload";
 import { ensureUser } from "@/lib/users";
 
 async function loadProject(slug: string) {
@@ -69,7 +69,10 @@ export async function updateProject(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim();
   if (!title || !preview) throw new Error("Title and one-line pitch are required");
 
-  const cover = await uploadCover(formData.get("cover"));
+  const [cover, teamPhoto] = await Promise.all([
+    uploadCover(formData.get("cover")),
+    uploadTeamPhoto(formData.get("teamPhoto")),
+  ]);
 
   await db
     .update(projects)
@@ -80,6 +83,7 @@ export async function updateProject(formData: FormData) {
       githubUrl: cleanUrl(formData.get("githubUrl")),
       demoUrl: cleanUrl(formData.get("demoUrl")),
       ...(cover ? { thumbnailUrl: cover, thumbnailPrompt: null } : {}),
+      ...(teamPhoto ? { teamPhotoUrl: teamPhoto } : {}),
       updatedAt: new Date(),
     })
     .where(eq(projects.id, project.id));

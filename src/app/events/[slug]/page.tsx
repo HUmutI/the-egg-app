@@ -11,6 +11,8 @@ import { EmptyState } from "@/components/empty-state";
 import { ProjectCard, Chip } from "@/components/project-card";
 import { HandEgg } from "@/components/hand-egg";
 import { TeamAvatars } from "@/components/team-avatars";
+import { HeartButton } from "@/components/heart-button";
+import { SignInButton } from "@clerk/nextjs";
 import { getTeams } from "@/lib/team";
 import { ensureUser } from "@/lib/users";
 import { applyToEvent, toggleLike } from "./actions";
@@ -391,8 +393,11 @@ export default async function EventPage({
                 )}
                 {event.pitchPhase === "VOTING" && !userId && (
                   <p className="mt-3 font-mono text-xs uppercase tracking-[0.15em] text-tomato">
-                    sign in to vote
+                    sign in to vote — tap a heart to sign in
                   </p>
+                )}
+                {event.pitchPhase === "VOTING" && userId && (
+                  <p className="mt-1 text-xs text-ink-2">Tap once per project. Tapping again takes the heart back.</p>
                 )}
                 {!showRanking && eventProjects.length > 0 && (
                   <p className="mt-3 font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
@@ -443,16 +448,17 @@ export default async function EventPage({
                         {event.pitchPhase === "VOTING" ? (
                           mine ? (
                             <Chip tone="yolk">your team · ♥ {count}</Chip>
+                          ) : !userId ? (
+                            <SignInButton mode="modal">
+                              <button type="button" className="btn btn--ghost btn--sm btn--tomato min-w-[72px]">
+                                ♥ {count}
+                              </button>
+                            </SignInButton>
                           ) : (
                             <form action={toggleLike}>
                               <input type="hidden" name="projectSlug" value={p.slug} />
                               <input type="hidden" name="eventSlug" value={slug} />
-                              <button
-                                type="submit"
-                                className={`btn btn--ghost btn--xs btn--tomato ${likedByMe.has(p.id) ? "is-on" : ""}`}
-                              >
-                                ♥ {count}
-                              </button>
+                              <HeartButton count={count} liked={likedByMe.has(p.id)} />
                             </form>
                           )
                         ) : event.pitchPhase === "SUBMISSIONS_CLOSED" ? (

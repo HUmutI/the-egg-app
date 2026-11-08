@@ -144,7 +144,7 @@ export default async function NewProject() {
 
           <fieldset className="flex flex-col gap-2">
             <legend className="font-mono text-xs uppercase tracking-wide text-ink-2">
-              teammates <span className="normal-case tracking-normal">(you're in by default)</span>
+              teammates <span className="normal-case tracking-normal">(you&rsquo;re in by default)</span>
             </legend>
             {people.length === 0 ? (
               <p className="text-sm text-ink-2">

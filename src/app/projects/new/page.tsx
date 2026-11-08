@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
+import { asc, ne } from "drizzle-orm";
+import { db } from "@/db";
+import { users } from "@/db/schema";
 import { getCurrentEvent } from "@/lib/events";
+import { ensureUser } from "@/lib/users";
 import { SiteHeader } from "@/components/site-header";
 import { createProject } from "./actions";
 
@@ -12,7 +16,8 @@ const CLOSED_COPY: Record<string, string> = {
 };
 
 export default async function NewProject() {
-  await auth.protect();
+  const { userId } = await auth.protect();
+  await ensureUser();
 
   const event = await getCurrentEvent();
   const submissionsOpen = event?.pitchPhase === "SUBMISSIONS_OPEN";
@@ -41,21 +46,30 @@ export default async function NewProject() {
     );
   }
 
+  const people = await db
+    .select({ id: users.id, name: users.name, username: users.username })
+    .from(users)
+    .where(ne(users.id, userId))
+    .orderBy(asc(users.name));
+
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
       <SiteHeader />
       <main className="mx-auto w-full max-w-xl flex-1 px-[clamp(16px,4vw,56px)] py-16">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
-          submit
+          submit · {event.title}
         </p>
         <h1 className="mt-3 font-display text-[clamp(28px,5vw,44px)] font-medium leading-[1.1]">
-          What are you building?
+          What did you build?
         </h1>
+        <p className="mt-4 max-w-md text-ink-2">
+          One submission per team. Whoever fills this in becomes the lead; teammates can also join from the project page afterwards.
+        </p>
 
         <form action={createProject} className="mt-10 flex flex-col gap-6">
           <label className="flex flex-col gap-2">
             <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
-              title
+              project / team name
             </span>
             <input
               name="title"
@@ -73,7 +87,7 @@ export default async function NewProject() {
             <input
               name="preview"
               required
-              maxLength={100}
+              maxLength={120}
               placeholder="What it does, in one breath."
               className="field"
             />
@@ -81,12 +95,12 @@ export default async function NewProject() {
 
           <label className="flex flex-col gap-2">
             <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
-              description
+              description <span className="normal-case tracking-normal">(optional)</span>
             </span>
             <textarea
               name="description"
               rows={5}
-              placeholder="The full story. Markdown's fine."
+              placeholder="What it does, what broke, what you'd do with one more hour."
               className="field"
             />
           </label>
@@ -105,7 +119,7 @@ export default async function NewProject() {
             </label>
             <label className="flex flex-col gap-2">
               <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
-                demo
+                demo / link
               </span>
               <input
                 name="demoUrl"
@@ -115,6 +129,39 @@ export default async function NewProject() {
               />
             </label>
           </div>
+
+          <label className="flex flex-col gap-2">
+            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
+              cover <span className="normal-case tracking-normal">(screenshot, photo — under 4MB)</span>
+            </span>
+            <input
+              name="cover"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
+            />
+          </label>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="font-mono text-xs uppercase tracking-wide text-ink-2">
+              teammates <span className="normal-case tracking-normal">(you're in by default)</span>
+            </legend>
+            {people.length === 0 ? (
+              <p className="text-sm text-ink-2">
+                Nobody else has signed in yet. Teammates can join from the project page once they do.
+              </p>
+            ) : (
+              <div className="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto rounded-2xl border border-ink-3 bg-cream p-3 sm:grid-cols-2">
+                {people.map((p) => (
+                  <label key={p.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-butter">
+                    <input type="checkbox" name="members" value={p.id} className="accent-ink" />
+                    <span className="truncate">{p.name}</span>
+                    {p.username && <span className="truncate font-mono text-[11px] text-ink-2">@{p.username}</span>}
+                  </label>
+                ))}
+              </div>
+            )}
+          </fieldset>
 
           <button type="submit" className="btn mt-4 self-start">
             submit to {event.title} →

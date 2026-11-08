@@ -1,32 +1,21 @@
 "use server";
 
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { events, eventApplications, likes, projects, users } from "@/db/schema";
+import { events, eventApplications, likes, projectEvents, projectParticipants, projects } from "@/db/schema";
+import { ensureUser } from "@/lib/users";
 
 export async function applyToEvent(formData: FormData) {
-  const { userId } = await auth.protect();
-
   const eventSlug = String(formData.get("eventSlug") ?? "");
   const event = await db.query.events.findFirst({
     where: eq(events.slug, eventSlug),
   });
   if (!event || !event.applicationsOpen) return;
 
-  const user = await currentUser();
-  if (!user) return;
-
-  await db
-    .insert(users)
-    .values({
-      id: userId,
-      name: `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "egg",
-      username: user.username,
-      avatarUrl: user.imageUrl,
-    })
-    .onConflictDoNothing({ target: users.id });
+  const userId = await ensureUser();
+  if (!userId) return;
 
   await db
     .insert(eventApplications)
@@ -42,17 +31,36 @@ export async function applyToEvent(formData: FormData) {
   revalidatePath(`/events/${eventSlug}`);
 }
 
+/**
+ * One heart per person per project, only while the event is in VOTING, and
+ * never for your own team. Clicking again takes the heart back.
+ */
 export async function toggleLike(formData: FormData) {
   const { userId } = await auth.protect();
 
   const projectSlug = String(formData.get("projectSlug") ?? "");
   const eventSlug = String(formData.get("eventSlug") ?? "");
-  if (!projectSlug) return;
+  if (!projectSlug || !eventSlug) return;
 
-  const project = await db.query.projects.findFirst({
-    where: eq(projects.slug, projectSlug),
-  });
-  if (!project) return;
+  const [project, event] = await Promise.all([
+    db.query.projects.findFirst({ where: eq(projects.slug, projectSlug) }),
+    db.query.events.findFirst({ where: eq(events.slug, eventSlug) }),
+  ]);
+  if (!project || !event) return;
+  if (event.pitchPhase !== "VOTING") throw new Error("Voting isn't open right now.");
+
+  const [attached, member] = await Promise.all([
+    db.query.projectEvents.findFirst({
+      where: and(eq(projectEvents.projectId, project.id), eq(projectEvents.eventId, event.id)),
+    }),
+    db.query.projectParticipants.findFirst({
+      where: and(eq(projectParticipants.projectId, project.id), eq(projectParticipants.userId, userId)),
+    }),
+  ]);
+  if (!attached) return;
+  if (member) throw new Error("Nice try — you can't heart your own project.");
+
+  await ensureUser();
 
   const existing = await db.query.likes.findFirst({
     where: and(eq(likes.projectId, project.id), eq(likes.userId, userId)),
@@ -67,4 +75,5 @@ export async function toggleLike(formData: FormData) {
   }
 
   revalidatePath(`/events/${eventSlug}`);
+  revalidatePath(`/projects/${projectSlug}`);
 }

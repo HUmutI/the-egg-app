@@ -10,6 +10,9 @@ import { WordReveal } from "@/components/word-reveal";
 import { EmptyState } from "@/components/empty-state";
 import { ProjectCard, Chip } from "@/components/project-card";
 import { HandEgg } from "@/components/hand-egg";
+import { TeamAvatars } from "@/components/team-avatars";
+import { getTeams } from "@/lib/team";
+import { ensureUser } from "@/lib/users";
 import { applyToEvent, toggleLike } from "./actions";
 
 export const revalidate = 30;
@@ -27,9 +30,9 @@ function formatDate(d: Date) {
 
 const PHASES = [
   { key: "NOT_STARTED", label: "building", time: "all day" },
-  { key: "SUBMISSIONS_OPEN", label: "submit", time: "~18:30" },
-  { key: "SUBMISSIONS_CLOSED", label: "demos", time: "19:00" },
-  { key: "VOTING", label: "voting", time: "after demos" },
+  { key: "SUBMISSIONS_OPEN", label: "submit", time: "before 19:00" },
+  { key: "SUBMISSIONS_CLOSED", label: "pitches", time: "19:00" },
+  { key: "VOTING", label: "voting", time: "after pitches" },
   { key: "RESULTS", label: "results", time: "by 20:00" },
 ] as const;
 
@@ -39,16 +42,16 @@ const PITCH_COPY: Record<string, { title: string; body: string }> = {
     body: "It opens near the end of the day. Until then: build. Nobody's judging a thing yet.",
   },
   SUBMISSIONS_OPEN: {
-    title: "Still building — submissions are open.",
-    body: "Get your project in while the window's open. The pitch round starts once submissions close.",
+    title: "Submissions are open.",
+    body: "One per team: a name, one line, your repo, a screenshot. Get it in before you go up to pitch.",
   },
   SUBMISSIONS_CLOSED: {
-    title: "Submissions are closed. Demos first.",
-    body: "Five minutes each, everybody claps. Voting opens right after.",
+    title: "Submissions are closed. Pitches first.",
+    body: "Three to four minutes each, everybody claps. Voting opens right after.",
   },
   VOTING: {
     title: "Voting is open.",
-    body: "One heart per project. Vote for the thing you wish you'd built.",
+    body: "One heart per project, as many projects as you like — except your own. Vote for the thing you wish you'd built.",
   },
   RESULTS: {
     title: "Voting's closed — here's what won.",
@@ -58,19 +61,17 @@ const PITCH_COPY: Record<string, { title: string; body: string }> = {
 
 const SUBMIT_LABEL: Record<string, string> = {
   NOT_STARTED: "submissions open on the day",
-  SUBMISSIONS_OPEN: "submit a project →",
+  SUBMISSIONS_OPEN: "submit your project →",
   SUBMISSIONS_CLOSED: "submissions closed",
   VOTING: "submissions closed",
   RESULTS: "submissions closed",
 };
 
 const DAY = [
-  { time: "10:30", title: "Doors", body: "Coffee, introductions, a wall of sticky notes." },
-  { time: "11:00", title: "Crack", body: "Sixty-second idea pitches. Half-baked is the house style." },
-  { time: "11:30", title: "Nest", body: "Teams form around whatever sounds most fun." },
-  { time: "12:00", title: "Incubate", body: "Heads down. Build it, break it, build it again." },
-  { time: "18:00", title: "Pizza", body: "Non-negotiable. The second, better idea shows up here." },
-  { time: "19:00", title: "Hatch", body: "Hacking stops. Five-minute pitches, everybody claps. Then the vote." },
+  { time: "10:30", title: "Doors & ideas", body: "Coffee, hellos. Ideas go in the shared doc, owners explain theirs, teams form." },
+  { time: "12:00", title: "Build", body: "Heads down. Build it, break it, build it again." },
+  { time: "15:00", title: "Pizza", body: "Non-negotiable. The second, better idea shows up here." },
+  { time: "19:00", title: "Hatch", body: "Hacking stops. Three to four minutes per team, everybody claps. Then the vote." },
   { time: "20:00", title: "Afterglow", body: "Lights out. Cold pizza, the metro home, a group chat all week." },
 ];
 
@@ -88,6 +89,7 @@ export default async function EventPage({
   if (!event) notFound();
 
   const { userId } = await auth();
+  if (userId) await ensureUser();
 
   const attached = await db
     .select({ project: projects })
@@ -97,19 +99,28 @@ export default async function EventPage({
 
   const eventProjects = attached
     .map((r) => r.project)
-    .filter((p) => p.status === "APPROVED");
+    .filter((p) => p.status === "APPROVED")
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 
   const projectIds = eventProjects.map((p) => p.id);
-  const allLikes =
+  const [allLikes, teams] = await Promise.all([
     projectIds.length > 0
-      ? await db.select().from(likes).where(inArray(likes.projectId, projectIds))
-      : [];
+      ? db.select().from(likes).where(inArray(likes.projectId, projectIds))
+      : Promise.resolve([]),
+    getTeams(projectIds),
+  ]);
 
   const likeCounts = new Map<string, number>();
   const likedByMe = new Set<string>();
   for (const l of allLikes) {
     likeCounts.set(l.projectId, (likeCounts.get(l.projectId) ?? 0) + 1);
     if (l.userId === userId) likedByMe.add(l.projectId);
+  }
+  const myTeams = new Set<string>();
+  if (userId) {
+    for (const [pid, members] of teams) {
+      if (members.some((m) => m.id === userId)) myTeams.add(pid);
+    }
   }
 
   const myApplication = userId
@@ -143,9 +154,10 @@ export default async function EventPage({
 
   const phaseIndex = PHASES.findIndex((p) => p.key === event.pitchPhase);
   const pitch = PITCH_COPY[event.pitchPhase];
-  const ranked = eventProjects
-    .slice()
-    .sort((a, b) => (likeCounts.get(b.id) ?? 0) - (likeCounts.get(a.id) ?? 0));
+  const showRanking = event.pitchPhase === "VOTING" || event.pitchPhase === "RESULTS";
+  const ranked = showRanking
+    ? eventProjects.slice().sort((a, b) => (likeCounts.get(b.id) ?? 0) - (likeCounts.get(a.id) ?? 0))
+    : eventProjects;
 
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
@@ -171,22 +183,24 @@ export default async function EventPage({
         </Reveal>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <form action={applyToEvent}>
-            <input type="hidden" name="eventSlug" value={slug} />
-            <button
-              type="submit"
-              disabled={!event.applicationsOpen || !!myApplication}
-              className={`btn ${myApplication?.status === "APPROVED" ? "is-off !border-solid !border-mint-deep !text-mint-deep" : ""}`}
-            >
-              {applyLabel}
-            </button>
-          </form>
           {event.pitchPhase === "SUBMISSIONS_OPEN" ? (
-            <Link href="/projects/new" className="btn btn--ghost">
+            <Link href="/projects/new" className="btn">
               {SUBMIT_LABEL[event.pitchPhase]}
             </Link>
           ) : (
             <span className="btn is-off">{SUBMIT_LABEL[event.pitchPhase]}</span>
+          )}
+          {(event.applicationsOpen || myApplication) && (
+            <form action={applyToEvent}>
+              <input type="hidden" name="eventSlug" value={slug} />
+              <button
+                type="submit"
+                disabled={!event.applicationsOpen || !!myApplication}
+                className={`btn btn--ghost ${myApplication?.status === "APPROVED" ? "is-off !border-solid !border-mint-deep !text-mint-deep" : ""}`}
+              >
+                {applyLabel}
+              </button>
+            </form>
           )}
         </div>
 
@@ -232,8 +246,8 @@ export default async function EventPage({
               <div>
                 <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">how it works</p>
                 <p className="mt-1.5 text-ink-2">
-                  Submit a project, log the build as you go, show it off at the end of the day.
-                  Projects attached to this event are eligible for the pitch round once voting opens.
+                  Build in a team, submit the project here before pitches, log the build as you go.
+                  After the pitches the room votes with hearts.
                 </p>
               </div>
             </div>
@@ -252,7 +266,7 @@ export default async function EventPage({
                     <time className="font-mono text-xs tabular-nums tracking-[0.08em] text-ink-2">{s.time}</time>
                     <span
                       className={`block h-3.5 w-3 self-center rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink transition-transform group-hover:scale-125 ${
-                        i === 5 ? "bg-tomato" : i === 4 ? "bg-peach" : "bg-lav"
+                        i === 3 ? "bg-tomato" : i === 2 ? "bg-peach" : "bg-lav"
                       }`}
                     />
                     <div>
@@ -273,10 +287,10 @@ export default async function EventPage({
                 <EmptyState
                   note="be first"
                   title={<>Nothing&rsquo;s been submitted yet.</>}
-                  body="The window is open. A title, one line about it, a link if there is one — that's enough."
+                  body="The window is open. A name, one line about it, a repo, a screenshot — that's enough."
                   action={
                     <Link href="/projects/new" className="btn">
-                      submit a project →
+                      submit your project →
                     </Link>
                   }
                 />
@@ -314,8 +328,12 @@ export default async function EventPage({
                     <ProjectCard
                       project={p}
                       index={i}
+                      badge={myTeams.has(p.id) ? <Chip tone="yolk">your team</Chip> : undefined}
                       meta={
-                        <Chip tone="ghost">♥ {likeCounts.get(p.id) ?? 0}</Chip>
+                        <>
+                          <TeamAvatars members={teams.get(p.id) ?? []} />
+                          <Chip tone="ghost">♥ {likeCounts.get(p.id) ?? 0}</Chip>
+                        </>
                       }
                     />
                   </Reveal>
@@ -366,17 +384,25 @@ export default async function EventPage({
                   {pitch.title}
                 </h2>
                 <p className="mt-2 max-w-md text-ink-2">{pitch.body}</p>
-                {event.pitchPhase !== "VOTING" &&
-                  event.pitchPhase !== "RESULTS" &&
-                  eventProjects.length > 0 && (
-                    <p className="mt-3 font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
-                      {eventProjects.length} project{eventProjects.length === 1 ? "" : "s"} entered so far
-                    </p>
-                  )}
+                {event.pitchPhase === "VOTING" && userId && (
+                  <p className="mt-3 font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
+                    you&rsquo;ve given {likedByMe.size} heart{likedByMe.size === 1 ? "" : "s"}
+                  </p>
+                )}
+                {event.pitchPhase === "VOTING" && !userId && (
+                  <p className="mt-3 font-mono text-xs uppercase tracking-[0.15em] text-tomato">
+                    sign in to vote
+                  </p>
+                )}
+                {!showRanking && eventProjects.length > 0 && (
+                  <p className="mt-3 font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
+                    {eventProjects.length} project{eventProjects.length === 1 ? "" : "s"} entered so far
+                  </p>
+                )}
               </div>
             </div>
 
-            {(event.pitchPhase === "VOTING" || event.pitchPhase === "RESULTS") &&
+            {(showRanking || event.pitchPhase === "SUBMISSIONS_CLOSED") &&
               (ranked.length === 0 ? (
                 <div className="mt-8">
                   <EmptyState
@@ -384,7 +410,7 @@ export default async function EventPage({
                     note="quiet one"
                     tone="peach"
                     title="Nothing made it to the pitch round."
-                    body="No approved projects were attached to this Sunday."
+                    body="No projects were submitted to this Sunday."
                   />
                 </div>
               ) : (
@@ -392,6 +418,7 @@ export default async function EventPage({
                   {ranked.map((p, i) => {
                     const count = likeCounts.get(p.id) ?? 0;
                     const winner = event.pitchPhase === "RESULTS" && i === 0 && count > 0;
+                    const mine = myTeams.has(p.id);
                     return (
                       <li
                         key={p.id}
@@ -408,19 +435,28 @@ export default async function EventPage({
                             {p.title}
                           </Link>
                           <p className="truncate text-sm text-ink-2">{p.preview}</p>
+                          <div className="mt-1.5">
+                            <TeamAvatars members={teams.get(p.id) ?? []} size={20} />
+                          </div>
                         </div>
                         {winner && <span className="hand hidden rotate-[-6deg] text-2xl sm:block">winner!</span>}
                         {event.pitchPhase === "VOTING" ? (
-                          <form action={toggleLike}>
-                            <input type="hidden" name="projectSlug" value={p.slug} />
-                            <input type="hidden" name="eventSlug" value={slug} />
-                            <button
-                              type="submit"
-                              className={`btn btn--ghost btn--xs btn--tomato ${likedByMe.has(p.id) ? "is-on" : ""}`}
-                            >
-                              ♥ {count}
-                            </button>
-                          </form>
+                          mine ? (
+                            <Chip tone="yolk">your team · ♥ {count}</Chip>
+                          ) : (
+                            <form action={toggleLike}>
+                              <input type="hidden" name="projectSlug" value={p.slug} />
+                              <input type="hidden" name="eventSlug" value={slug} />
+                              <button
+                                type="submit"
+                                className={`btn btn--ghost btn--xs btn--tomato ${likedByMe.has(p.id) ? "is-on" : ""}`}
+                              >
+                                ♥ {count}
+                              </button>
+                            </form>
+                          )
+                        ) : event.pitchPhase === "SUBMISSIONS_CLOSED" ? (
+                          <Chip tone="ghost">up {i + 1}{i === 0 ? "st" : i === 1 ? "nd" : i === 2 ? "rd" : "th"}</Chip>
                         ) : (
                           <Chip tone={winner ? "yolk" : "ghost"}>♥ {count}</Chip>
                         )}

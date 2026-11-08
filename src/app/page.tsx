@@ -29,7 +29,7 @@ const STEPS = [
   {
     n: "01",
     title: "Submit",
-    body: "A title, one line, a repo if there is one. Near the end of the day, once there's something to show.",
+    body: "One per team: a name, one line, the repo, a screenshot. Before you go up to pitch.",
     fill: "lav" as const,
     note: "half-baked is fine",
   },
@@ -43,7 +43,7 @@ const STEPS = [
   {
     n: "03",
     title: "Demo",
-    body: "Five minutes, everybody claps. Then the room votes — hearts, not scores.",
+    body: "Three to four minutes, everybody claps. Then the room votes — hearts, not scores.",
     fill: "yolk" as const,
     note: "hatch!",
   },

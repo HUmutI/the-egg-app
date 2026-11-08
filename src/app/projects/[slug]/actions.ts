@@ -1,80 +1,173 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { projects, projectUpdates } from "@/db/schema";
-import { generateProjectThumbnail } from "@/lib/thumbnail";
+import { projectEvents, events, projectParticipants, projects, projectUpdates, users } from "@/db/schema";
+import { isAdmin } from "@/lib/admin";
+import { uploadCover } from "@/lib/upload";
+import { ensureUser } from "@/lib/users";
+
+async function loadProject(slug: string) {
+  if (!slug) return null;
+  return db.query.projects.findFirst({ where: eq(projects.slug, slug) });
+}
+
+async function isMember(projectId: string, userId: string) {
+  const row = await db.query.projectParticipants.findFirst({
+    where: and(eq(projectParticipants.projectId, projectId), eq(projectParticipants.userId, userId)),
+  });
+  return !!row;
+}
+
+async function revalidateProject(projectId: string, slug: string) {
+  revalidatePath(`/projects/${slug}`);
+  revalidatePath("/projects");
+  const links = await db
+    .select({ slug: events.slug })
+    .from(projectEvents)
+    .innerJoin(events, eq(projectEvents.eventId, events.id))
+    .where(eq(projectEvents.projectId, projectId));
+  for (const l of links) revalidatePath(`/events/${l.slug}`);
+}
+
+function cleanUrl(v: FormDataEntryValue | null) {
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+}
 
 export async function postUpdate(formData: FormData) {
   const { userId } = await auth.protect();
 
   const slug = String(formData.get("slug") ?? "");
   const body = String(formData.get("body") ?? "").trim();
-  if (!body || !slug) return;
+  if (!body) return;
 
-  const project = await db.query.projects.findFirst({
-    where: eq(projects.slug, slug),
-  });
+  const project = await loadProject(slug);
   if (!project) return;
-  if (project.launchLeadId !== userId) throw new Error("Only the launch lead can post updates");
+  if (!(await isMember(project.id, userId))) throw new Error("Only the team can post updates");
 
-  await db.insert(projectUpdates).values({
-    projectId: project.id,
-    authorId: userId,
-    body,
-  });
-
+  await db.insert(projectUpdates).values({ projectId: project.id, authorId: userId, body });
   revalidatePath(`/projects/${slug}`);
 }
 
-export async function regenerateThumbnail(formData: FormData) {
+export async function updateProject(formData: FormData) {
   const { userId } = await auth.protect();
 
   const slug = String(formData.get("slug") ?? "");
-  const project = await db.query.projects.findFirst({
-    where: eq(projects.slug, slug),
-  });
+  const project = await loadProject(slug);
   if (!project) return;
-  if (project.launchLeadId !== userId) {
-    throw new Error("Only the launch lead can regenerate the thumbnail");
+  if (!(await isMember(project.id, userId)) && !isAdmin(userId)) {
+    throw new Error("Only the team can edit this project");
   }
 
-  const { url, prompt } = await generateProjectThumbnail({
-    title: project.title,
-    preview: project.preview,
-    description: project.description,
-  });
+  const title = String(formData.get("title") ?? "").trim();
+  const preview = String(formData.get("preview") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  if (!title || !preview) throw new Error("Title and one-line pitch are required");
+
+  const cover = await uploadCover(formData.get("cover"));
 
   await db
     .update(projects)
-    .set({ thumbnailUrl: url, thumbnailPrompt: prompt })
+    .set({
+      title,
+      preview,
+      description: description || null,
+      githubUrl: cleanUrl(formData.get("githubUrl")),
+      demoUrl: cleanUrl(formData.get("demoUrl")),
+      ...(cover ? { thumbnailUrl: cover, thumbnailPrompt: null } : {}),
+      updatedAt: new Date(),
+    })
     .where(eq(projects.id, project.id));
 
-  revalidatePath(`/projects/${slug}`);
+  await revalidateProject(project.id, slug);
+  redirect(`/projects/${slug}`);
+}
+
+export async function joinProject(formData: FormData) {
+  const userId = await ensureUser();
+  if (!userId) return;
+
+  const slug = String(formData.get("slug") ?? "");
+  const project = await loadProject(slug);
+  if (!project || project.status === "DELISTED") return;
+
+  await db
+    .insert(projectParticipants)
+    .values({ projectId: project.id, userId, role: "BUILDER" })
+    .onConflictDoNothing();
+
+  await revalidateProject(project.id, slug);
+}
+
+export async function leaveProject(formData: FormData) {
+  const { userId } = await auth.protect();
+
+  const slug = String(formData.get("slug") ?? "");
+  const project = await loadProject(slug);
+  if (!project) return;
+  if (project.launchLeadId === userId) throw new Error("The lead can't leave — delist the project instead");
+
+  await db
+    .delete(projectParticipants)
+    .where(and(eq(projectParticipants.projectId, project.id), eq(projectParticipants.userId, userId)));
+
+  await revalidateProject(project.id, slug);
+}
+
+export async function addMember(formData: FormData) {
+  const { userId } = await auth.protect();
+
+  const slug = String(formData.get("slug") ?? "");
+  const memberId = String(formData.get("memberId") ?? "");
+  const project = await loadProject(slug);
+  if (!project || !memberId) return;
+  if (project.launchLeadId !== userId && !isAdmin(userId)) throw new Error("Only the lead can add teammates");
+
+  const exists = await db.query.users.findFirst({ where: eq(users.id, memberId) });
+  if (!exists) return;
+
+  await db
+    .insert(projectParticipants)
+    .values({ projectId: project.id, userId: memberId, role: "BUILDER" })
+    .onConflictDoNothing();
+
+  await revalidateProject(project.id, slug);
+}
+
+export async function removeMember(formData: FormData) {
+  const { userId } = await auth.protect();
+
+  const slug = String(formData.get("slug") ?? "");
+  const memberId = String(formData.get("memberId") ?? "");
+  const project = await loadProject(slug);
+  if (!project || !memberId) return;
+  if (project.launchLeadId !== userId && !isAdmin(userId)) throw new Error("Only the lead can remove teammates");
+  if (memberId === project.launchLeadId) return;
+
+  await db
+    .delete(projectParticipants)
+    .where(and(eq(projectParticipants.projectId, project.id), eq(projectParticipants.userId, memberId)));
+
+  await revalidateProject(project.id, slug);
 }
 
 export async function delistProject(formData: FormData) {
   const { userId } = await auth.protect();
 
   const slug = String(formData.get("slug") ?? "");
-  const project = await db.query.projects.findFirst({
-    where: eq(projects.slug, slug),
-  });
+  const project = await loadProject(slug);
   if (!project) return;
-  if (project.launchLeadId !== userId) {
+  if (project.launchLeadId !== userId && !isAdmin(userId)) {
     throw new Error("Only the launch lead can delist this project");
   }
 
-  await db
-    .update(projects)
-    .set({ status: "DELISTED" })
-    .where(eq(projects.id, project.id));
-
-  revalidatePath(`/projects/${slug}`);
-  revalidatePath("/projects");
+  await db.update(projects).set({ status: "DELISTED" }).where(eq(projects.id, project.id));
+  await revalidateProject(project.id, slug);
   redirect(`/projects/${slug}`);
 }
 
@@ -82,19 +175,12 @@ export async function relistProject(formData: FormData) {
   const { userId } = await auth.protect();
 
   const slug = String(formData.get("slug") ?? "");
-  const project = await db.query.projects.findFirst({
-    where: eq(projects.slug, slug),
-  });
+  const project = await loadProject(slug);
   if (!project) return;
-  if (project.launchLeadId !== userId) {
+  if (project.launchLeadId !== userId && !isAdmin(userId)) {
     throw new Error("Only the launch lead can relist this project");
   }
 
-  await db
-    .update(projects)
-    .set({ status: "APPROVED" })
-    .where(eq(projects.id, project.id));
-
-  revalidatePath(`/projects/${slug}`);
-  revalidatePath("/projects");
+  await db.update(projects).set({ status: "APPROVED" }).where(eq(projects.id, project.id));
+  await revalidateProject(project.id, slug);
 }

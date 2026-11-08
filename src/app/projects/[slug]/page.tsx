@@ -1,12 +1,25 @@
-import { auth } from "@clerk/nextjs/server";
-import { desc, eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
+import Link from "next/link";
 import Image from "next/image";
+import { auth } from "@clerk/nextjs/server";
+import { asc, desc, eq, notInArray } from "drizzle-orm";
+import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { EmptyState } from "@/components/empty-state";
+import { Chip } from "@/components/project-card";
+import { TeamList } from "@/components/team-avatars";
 import { db } from "@/db";
-import { projectUpdates, projects, users } from "@/db/schema";
-import { delistProject, postUpdate, regenerateThumbnail, relistProject } from "./actions";
+import { events, likes, projectEvents, projectUpdates, projects, users } from "@/db/schema";
+import { isAdmin } from "@/lib/admin";
+import { getTeam } from "@/lib/team";
+import {
+  addMember,
+  delistProject,
+  joinProject,
+  leaveProject,
+  postUpdate,
+  relistProject,
+  removeMember,
+} from "./actions";
 
 function timeAgo(d: Date) {
   const s = Math.floor((Date.now() - d.getTime()) / 1000);
@@ -27,18 +40,39 @@ export default async function ProjectPage({
   });
   if (!project) notFound();
 
-  const [lead, updates] = await Promise.all([
-    db.query.users.findFirst({ where: eq(users.id, project.launchLeadId) }),
+  const [team, updates, eventLinks, heartRows] = await Promise.all([
+    getTeam(project.id),
     db
-      .select()
+      .select({ id: projectUpdates.id, body: projectUpdates.body, createdAt: projectUpdates.createdAt, author: users.name })
       .from(projectUpdates)
+      .innerJoin(users, eq(projectUpdates.authorId, users.id))
       .where(eq(projectUpdates.projectId, project.id))
       .orderBy(desc(projectUpdates.createdAt)),
+    db
+      .select({ slug: events.slug, title: events.title, pitchPhase: events.pitchPhase })
+      .from(projectEvents)
+      .innerJoin(events, eq(projectEvents.eventId, events.id))
+      .where(eq(projectEvents.projectId, project.id)),
+    db.select({ userId: likes.userId }).from(likes).where(eq(likes.projectId, project.id)),
   ]);
 
+  const admin = isAdmin(userId);
   const isLead = userId === project.launchLeadId;
+  const isMember = !!userId && team.some((m) => m.id === userId);
+  const canManage = isLead || admin;
+  const hearts = heartRows.length;
+  const event = eventLinks[0] ?? null;
 
-  if (project.status === "DELISTED" && !isLead) notFound();
+  if (project.status === "DELISTED" && !canManage) notFound();
+
+  const memberIds = team.map((m) => m.id);
+  const addable = canManage
+    ? await db
+        .select({ id: users.id, name: users.name })
+        .from(users)
+        .where(memberIds.length > 0 ? notInArray(users.id, memberIds) : undefined)
+        .orderBy(asc(users.name))
+    : [];
 
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
@@ -47,16 +81,14 @@ export default async function ProjectPage({
         {project.status === "DELISTED" && (
           <div className="mb-6 flex items-center gap-3">
             <p className="rounded-full bg-peach px-4 py-2 font-mono text-xs uppercase tracking-[0.12em] text-peach-deep">
-              delisted — only you can see this
+              delisted — only the team can see this
             </p>
-            {isLead && (
-              <form action={relistProject}>
-                <input type="hidden" name="slug" value={slug} />
-                <button type="submit" className="btn btn--ghost btn--xs">
-                  relist
-                </button>
-              </form>
-            )}
+            <form action={relistProject}>
+              <input type="hidden" name="slug" value={slug} />
+              <button type="submit" className="btn btn--ghost btn--xs">
+                relist
+              </button>
+            </form>
           </div>
         )}
 
@@ -66,23 +98,25 @@ export default async function ProjectPage({
             alt={project.title}
             width={768}
             height={512}
-            className="mb-8 w-full rounded-2xl border border-ink-3 object-cover"
+            className="mb-8 w-full rounded-2xl border border-ink-3 bg-cream object-cover"
           />
         ) : (
-          isLead && (
-            <form action={regenerateThumbnail} className="mb-8">
-              <input type="hidden" name="slug" value={slug} />
-              <button type="submit" className="btn btn--ghost btn--sm">
-                generate a cover image →
-              </button>
-            </form>
+          canManage && (
+            <Link href={`/projects/${slug}/edit`} className="btn btn--ghost btn--sm mb-8 inline-flex">
+              add a cover image →
+            </Link>
           )
         )}
 
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
-          {lead?.name ?? "someone"}
-        </p>
-        <h1 className="mt-2 font-display text-[clamp(28px,5vw,48px)] font-medium leading-[1.1]">
+        <div className="flex flex-wrap items-center gap-2">
+          {event && (
+            <Link href={`/events/${event.slug}`}>
+              <Chip tone="ghost">{event.title}</Chip>
+            </Link>
+          )}
+          <Chip tone={hearts > 0 ? "yolk" : "ghost"}>♥ {hearts}</Chip>
+        </div>
+        <h1 className="mt-3 font-display text-[clamp(28px,5vw,48px)] font-medium leading-[1.1]">
           {project.title}
         </h1>
         <p className="mt-4 text-lg text-ink-2">{project.preview}</p>
@@ -104,15 +138,12 @@ export default async function ProjectPage({
               live demo →
             </a>
           )}
-          {isLead && project.thumbnailUrl && (
-            <form action={regenerateThumbnail}>
-              <input type="hidden" name="slug" value={slug} />
-              <button type="submit" className="btn btn--ghost btn--sm">
-                regenerate cover
-              </button>
-            </form>
+          {(isMember || admin) && (
+            <Link href={`/projects/${slug}/edit`} className="btn btn--ghost btn--sm">
+              edit
+            </Link>
           )}
-          {isLead && project.status !== "DELISTED" && (
+          {canManage && project.status !== "DELISTED" && (
             <form action={delistProject}>
               <input type="hidden" name="slug" value={slug} />
               <button type="submit" className="btn btn--ghost btn--sm btn--tomato">
@@ -122,10 +153,74 @@ export default async function ProjectPage({
           )}
         </div>
 
-        <section className="mt-16">
+        <section className="mt-14">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="font-display text-xl font-medium">
+              the team <span className="font-mono text-xs text-ink-2">({team.length})</span>
+            </h2>
+            {userId && !isMember && project.status !== "DELISTED" && (
+              <form action={joinProject}>
+                <input type="hidden" name="slug" value={slug} />
+                <button type="submit" className="btn btn--sm">
+                  I&rsquo;m on this team →
+                </button>
+              </form>
+            )}
+            {isMember && !isLead && (
+              <form action={leaveProject}>
+                <input type="hidden" name="slug" value={slug} />
+                <button type="submit" className="btn btn--ghost btn--xs">
+                  leave team
+                </button>
+              </form>
+            )}
+          </div>
+          <div className="mt-4">
+            <TeamList members={team}>
+              {(m) =>
+                canManage && m.role !== "LEAD" ? (
+                  <form action={removeMember} className="ml-1 flex">
+                    <input type="hidden" name="slug" value={slug} />
+                    <input type="hidden" name="memberId" value={m.id} />
+                    <button
+                      type="submit"
+                      aria-label={`remove ${m.name}`}
+                      className="grid h-5 w-5 place-items-center rounded-full text-ink-2 hover:bg-butter hover:text-tomato"
+                    >
+                      ×
+                    </button>
+                  </form>
+                ) : null
+              }
+            </TeamList>
+          </div>
+          {canManage && addable.length > 0 && (
+            <form action={addMember} className="mt-4 flex flex-wrap items-center gap-2">
+              <input type="hidden" name="slug" value={slug} />
+              <select name="memberId" required className="field !w-auto !py-2 text-sm" defaultValue="">
+                <option value="" disabled>
+                  add a teammate…
+                </option>
+                {addable.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className="btn btn--ghost btn--sm">
+                add
+              </button>
+            </form>
+          )}
+          {!userId && (
+            <p className="mt-4 text-sm text-ink-2">Sign in to join this team.</p>
+          )}
+        </section>
+
+        <section className="mt-14">
           <h2 className="font-display text-xl font-medium">devlog</h2>
 
-          {isLead && (
+          {isMember && (
             <form action={postUpdate} className="mt-4 flex flex-col gap-3">
               <input type="hidden" name="slug" value={slug} />
               <textarea
@@ -145,10 +240,10 @@ export default async function ProjectPage({
             <div className="mt-6">
               <EmptyState
                 compact
-                note={isLead ? "start here" : "nothing yet"}
-                title={isLead ? "No entries yet. What happened today?" : "The log is empty so far."}
+                note={isMember ? "start here" : "nothing yet"}
+                title={isMember ? "No entries yet. What happened today?" : "The log is empty so far."}
                 body={
-                  isLead
+                  isMember
                     ? "Short is fine. What broke, what worked, what's next."
                     : "The team hasn't posted a build update yet. Check back after pizza."
                 }
@@ -164,7 +259,7 @@ export default async function ProjectPage({
                     }`}
                   />
                   <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-2">
-                    {timeAgo(u.createdAt)}
+                    {u.author} · {timeAgo(u.createdAt)}
                   </p>
                   <p className="mt-1 whitespace-pre-wrap">{u.body}</p>
                 </li>

@@ -51,7 +51,7 @@ export function SiteHeader() {
       <div className="flex items-center gap-2 sm:gap-3">
         <Link
           href="/projects"
-          className="hidden rounded-full px-3 py-2 font-sans text-sm font-medium text-ink-2 transition-colors hover:bg-cream hover:text-ink sm:inline-block"
+          className="rounded-full px-3 py-2 font-sans text-sm font-medium text-ink-2 transition-colors hover:bg-cream hover:text-ink"
         >
           projects
         </Link>

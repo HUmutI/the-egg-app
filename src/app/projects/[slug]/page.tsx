@@ -115,6 +115,9 @@ export default async function ProjectPage({
             </Link>
           )}
           <Chip tone={hearts > 0 ? "yolk" : "ghost"}>♥ {hearts}</Chip>
+          <Link href="/projects" className="ml-auto font-mono text-xs uppercase tracking-[0.15em] text-ink-2 hover:text-ink">
+            all submissions →
+          </Link>
         </div>
         <h1 className="mt-3 font-display text-[clamp(28px,5vw,48px)] font-medium leading-[1.1]">
           {project.title}

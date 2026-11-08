@@ -4,7 +4,7 @@ import { getCurrentEvent } from "@/lib/events";
 import { listPeople } from "@/lib/people";
 import { ensureUser } from "@/lib/users";
 import { FormDraft } from "@/components/form-draft";
-import { ImageShrink } from "@/components/image-shrink";
+import { BlobField } from "@/components/blob-field";
 import { SiteHeader } from "@/components/site-header";
 import { SubmitButton } from "@/components/submit-button";
 import { createProject } from "./actions";
@@ -64,7 +64,6 @@ export default async function NewProject() {
         </p>
 
         <FormDraft formId="new-project" storageKey={`new-project:${event.id}`} />
-        <ImageShrink formId="new-project" />
         <form id="new-project" action={createProject} className="mt-10 flex flex-col gap-6">
           <label className="flex flex-col gap-2">
             <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
@@ -133,32 +132,12 @@ export default async function NewProject() {
           </div>
 
           <p className="-mt-2 text-xs text-ink-2">
-            Text here survives a refresh; pictures don&rsquo;t, you&rsquo;ll need to pick them again.
+            Text here survives a refresh; pictures upload the moment you pick them, re-pick after a refresh.
           </p>
 
-          <label className="flex flex-col gap-2">
-            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
-              cover <span className="normal-case tracking-normal">(screenshot, photo — under 4MB)</span>
-            </span>
-            <input
-              name="cover"
-              type="file"
-              accept="image/*"
-              className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
-            />
-          </label>
+          <BlobField name="coverUrl" folder="covers" label="cover" hint="screenshot or photo, uploads right away" />
 
-          <label className="flex flex-col gap-2">
-            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
-              team photo <span className="normal-case tracking-normal">(optional, under 4MB)</span>
-            </span>
-            <input
-              name="teamPhoto"
-              type="file"
-              accept="image/*"
-              className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
-            />
-          </label>
+          <BlobField name="teamPhotoUrl" folder="teams" label="team photo" hint="optional" />
 
           <fieldset className="flex flex-col gap-2">
             <legend className="font-mono text-xs uppercase tracking-wide text-ink-2">
@@ -181,7 +160,7 @@ export default async function NewProject() {
             )}
           </fieldset>
 
-          <SubmitButton className="btn mt-4 self-start" pending="uploading, hold on…">
+          <SubmitButton className="btn mt-4 self-start" pending="sending…">
             submit to {event.title} →
           </SubmitButton>
         </form>

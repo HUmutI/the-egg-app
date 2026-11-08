@@ -7,7 +7,6 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { projectEvents, projectParticipants, projects, users } from "@/db/schema";
 import { getCurrentEvent } from "@/lib/events";
-import { uploadCover, uploadTeamPhoto } from "@/lib/upload";
 import { ensureUser } from "@/lib/users";
 
 function slugify(title: string) {
@@ -18,6 +17,12 @@ function slugify(title: string) {
     .replace(/(^-|-$)/g, "");
   const suffix = Math.random().toString(36).slice(2, 7);
   return `${base || "project"}-${suffix}`;
+}
+
+/** Only URLs our own Blob store issued; anything else is dropped. */
+function blobUrl(v: FormDataEntryValue | null) {
+  const s = String(v ?? "").trim();
+  return /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(s) ? s : null;
 }
 
 function cleanUrl(v: FormDataEntryValue | null) {
@@ -63,10 +68,8 @@ export async function createProject(formData: FormData) {
     .limit(1);
   if (recent[0]) redirect(`/projects/${recent[0].slug}`);
 
-  const [thumbnailUrl, teamPhotoUrl] = await Promise.all([
-    uploadCover(formData.get("cover")),
-    uploadTeamPhoto(formData.get("teamPhoto")),
-  ]);
+  const thumbnailUrl = blobUrl(formData.get("coverUrl"));
+  const teamPhotoUrl = blobUrl(formData.get("teamPhotoUrl"));
 
   // Only ids that actually exist in `users`, never the lead twice.
   const wanted = formData

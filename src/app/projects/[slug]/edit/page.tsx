@@ -2,7 +2,7 @@ import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { ImageShrink } from "@/components/image-shrink";
+import { BlobField } from "@/components/blob-field";
 import { SiteHeader } from "@/components/site-header";
 import { SubmitButton } from "@/components/submit-button";
 import { db } from "@/db";
@@ -36,7 +36,6 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
           {project.title}
         </h1>
 
-        <ImageShrink formId="edit-project" />
         <form id="edit-project" action={updateProject} className="mt-10 flex flex-col gap-6">
           <input type="hidden" name="slug" value={slug} />
 
@@ -71,31 +70,21 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
             </label>
           </div>
 
-          <label className="flex flex-col gap-2">
-            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
-              {project.thumbnailUrl ? "replace cover" : "cover"}{" "}
-              <span className="normal-case tracking-normal">(screenshot, photo — under 4MB)</span>
-            </span>
-            <input
-              name="cover"
-              type="file"
-              accept="image/*"
-              className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
-            />
-          </label>
+          <BlobField
+            name="coverUrl"
+            folder="covers"
+            label={project.thumbnailUrl ? "replace cover" : "cover"}
+            hint="screenshot or photo, uploads right away"
+            current={project.thumbnailUrl}
+          />
 
-          <label className="flex flex-col gap-2">
-            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
-              {project.teamPhotoUrl ? "replace team photo" : "team photo"}{" "}
-              <span className="normal-case tracking-normal">(optional, under 4MB)</span>
-            </span>
-            <input
-              name="teamPhoto"
-              type="file"
-              accept="image/*"
-              className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
-            />
-          </label>
+          <BlobField
+            name="teamPhotoUrl"
+            folder="teams"
+            label={project.teamPhotoUrl ? "replace team photo" : "team photo"}
+            hint="optional"
+            current={project.teamPhotoUrl}
+          />
 
           <fieldset className="flex flex-col gap-2">
             <legend className="font-mono text-xs uppercase tracking-wide text-ink-2">

@@ -7,7 +7,6 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { projectEvents, events, projectParticipants, projects, projectUpdates, users } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
-import { uploadCover, uploadTeamPhoto } from "@/lib/upload";
 import { ensureUser } from "@/lib/users";
 
 async function loadProject(slug: string) {
@@ -31,6 +30,12 @@ async function revalidateProject(projectId: string, slug: string) {
     .innerJoin(events, eq(projectEvents.eventId, events.id))
     .where(eq(projectEvents.projectId, projectId));
   for (const l of links) revalidatePath(`/events/${l.slug}`);
+}
+
+/** Only URLs our own Blob store issued; anything else is dropped. */
+function blobUrl(v: FormDataEntryValue | null) {
+  const s = String(v ?? "").trim();
+  return /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(s) ? s : null;
 }
 
 function cleanUrl(v: FormDataEntryValue | null) {
@@ -69,10 +74,8 @@ export async function updateProject(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim();
   if (!title || !preview) throw new Error("Title and one-line pitch are required");
 
-  const [cover, teamPhoto] = await Promise.all([
-    uploadCover(formData.get("cover")),
-    uploadTeamPhoto(formData.get("teamPhoto")),
-  ]);
+  const cover = blobUrl(formData.get("coverUrl"));
+  const teamPhoto = blobUrl(formData.get("teamPhotoUrl"));
 
   await db
     .update(projects)

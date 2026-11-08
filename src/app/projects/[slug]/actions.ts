@@ -1,7 +1,7 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -87,6 +87,29 @@ export async function updateProject(formData: FormData) {
       updatedAt: new Date(),
     })
     .where(eq(projects.id, project.id));
+
+  // The edit form carries the whole roster: checked = on the team. The lead
+  // always stays. Only ids that exist in `users` are added.
+  if (formData.get("syncMembers") === "1") {
+    const wanted = new Set(
+      formData.getAll("members").map(String).filter((id) => id && id !== project.launchLeadId),
+    );
+    const valid =
+      wanted.size > 0
+        ? (await db.select({ id: users.id }).from(users).where(inArray(users.id, [...wanted]))).map((u) => u.id)
+        : [];
+    const keep = [project.launchLeadId, ...valid];
+
+    await db
+      .delete(projectParticipants)
+      .where(and(eq(projectParticipants.projectId, project.id), notInArray(projectParticipants.userId, keep)));
+    if (valid.length > 0) {
+      await db
+        .insert(projectParticipants)
+        .values(valid.map((id) => ({ projectId: project.id, userId: id, role: "BUILDER" as const })))
+        .onConflictDoNothing();
+    }
+  }
 
   await revalidateProject(project.id, slug);
   redirect(`/projects/${slug}`);

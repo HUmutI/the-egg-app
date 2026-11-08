@@ -138,7 +138,7 @@ export default async function ProjectPage({
           )}
           {(isMember || admin) && (
             <Link href={`/projects/${slug}/edit`} className="btn btn--ghost btn--sm">
-              edit
+              edit project &amp; team
             </Link>
           )}
           {canManage && project.status !== "DELISTED" && (

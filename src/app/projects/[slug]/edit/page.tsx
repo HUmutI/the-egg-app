@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { db } from "@/db";
 import { projects } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
+import { listPeople } from "@/lib/people";
 import { getTeam } from "@/lib/team";
 import { updateProject } from "../actions";
 
@@ -20,6 +21,10 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
   const team = await getTeam(project.id);
   const allowed = team.some((m) => m.id === userId) || isAdmin(userId);
   if (!allowed) notFound();
+
+  const memberIds = new Set(team.map((m) => m.id));
+  const people = (await listPeople()).filter((p) => p.id !== project.launchLeadId);
+  const lead = team.find((m) => m.role === "LEAD");
 
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
@@ -89,6 +94,27 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
               className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
             />
           </label>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="font-mono text-xs uppercase tracking-wide text-ink-2">
+              teammates <span className="normal-case tracking-normal">(tick everyone on the team{lead ? `; ${lead.name} is the lead` : ""})</span>
+            </legend>
+            <input type="hidden" name="syncMembers" value="1" />
+            {people.length === 0 ? (
+              <p className="text-sm text-ink-2">Nobody else has an account yet.</p>
+            ) : (
+              <div className="grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-2xl border border-ink-3 bg-cream p-3 sm:grid-cols-2">
+                {people.map((p) => (
+                  <label key={p.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-butter">
+                    <input type="checkbox" name="members" value={p.id} defaultChecked={memberIds.has(p.id)} className="accent-ink" />
+                    <span className="truncate">{p.name}</span>
+                    {p.username && <span className="truncate font-mono text-[11px] text-ink-2">@{p.username}</span>}
+                  </label>
+                ))}
+              </div>
+            )}
+            <p className="text-xs text-ink-2">Missing someone? They can also open this project and tap &ldquo;I&rsquo;m on this team&rdquo; themselves.</p>
+          </fieldset>
 
           <div className="mt-4 flex flex-wrap gap-3">
             <SubmitButton className="btn" pending="saving…">

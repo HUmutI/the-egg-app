@@ -13,7 +13,8 @@ function AuthSlot() {
       <Show when="signed-in">
         <Link href="/me" className="btn btn--ghost btn--sm">
           <EggMark size={14} />
-          your egg
+          <span className="hidden sm:inline">your egg</span>
+          <span className="sm:hidden">me</span>
         </Link>
         <UserButton />
       </Show>
@@ -44,11 +45,11 @@ export function SiteHeader() {
       >
         <EggMark />
         the egg
-        <span className="ml-0.5 font-mono text-xs font-normal uppercase tracking-[0.12em] text-ink-2">
+        <span className="ml-0.5 hidden font-mono text-xs font-normal uppercase tracking-[0.12em] text-ink-2 sm:inline">
           / app
         </span>
       </Link>
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-1 sm:gap-3">
         <Link
           href="/projects"
           className="rounded-full px-3 py-2 font-sans text-sm font-medium text-ink-2 transition-colors hover:bg-cream hover:text-ink"

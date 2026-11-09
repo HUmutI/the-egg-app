@@ -78,7 +78,7 @@ function SubmissionRow({
   const photo = s.thumbnailUrl ?? s.teamPhotoUrl;
   return (
     <li
-      className="egg-card grid grid-cols-[96px_1fr] gap-4 rounded-[var(--radius-egg)] border border-ink-3 bg-cream p-4 sm:grid-cols-[160px_1fr] sm:gap-6 sm:p-5"
+      className="egg-card grid grid-cols-[88px_minmax(0,1fr)] gap-3 rounded-[var(--radius-egg)] border border-ink-3 bg-cream p-4 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-6 sm:p-5"
       style={{ ["--tilt" as string]: index % 2 === 0 ? "-0.6deg" : "0.6deg" }}
     >
       <Link href={`/projects/${s.slug}`} className="relative block aspect-[3/2] overflow-hidden rounded-xl border border-ink-3 bg-butter">
@@ -104,16 +104,18 @@ function SubmissionRow({
           {showRank && (
             <span className="font-display text-xl font-light italic leading-none text-pink-deep">{index + 1}</span>
           )}
-          <Link href={`/projects/${s.slug}`} className="font-display text-lg font-medium leading-tight hover:underline sm:text-xl">
+          <Link href={`/projects/${s.slug}`} className="min-w-0 font-display text-lg font-medium leading-tight [overflow-wrap:anywhere] hover:underline sm:text-xl">
             {s.title}
           </Link>
           <span className="ml-auto">{heart}</span>
         </div>
-        <p className="mt-1.5 text-sm text-ink-2 sm:text-[15px]">{s.preview}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="inline-flex items-center gap-2">
-            <TeamAvatars members={s.team} size={22} />
-            <span className="truncate text-xs text-ink-2">{s.team.map((m) => m.name).join(", ")}</span>
+        <p className="mt-1.5 text-sm text-ink-2 [overflow-wrap:anywhere] sm:text-[15px]">{s.preview}</p>
+        <div className="mt-3 flex min-w-0 items-start gap-2">
+          <span className="shrink-0 pt-px">
+            <TeamAvatars members={s.team} size={22} max={4} />
+          </span>
+          <span className="min-w-0 flex-1 text-xs leading-5 text-ink-2 [overflow-wrap:anywhere]">
+            {s.team.map((m) => m.name).join(", ")}
           </span>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">

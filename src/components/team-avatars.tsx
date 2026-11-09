@@ -50,7 +50,7 @@ export function TeamList({ members, children }: { members: TeamMember[]; childre
           className="flex items-center gap-2 rounded-full border border-ink-3 bg-cream py-1 pl-1 pr-3"
         >
           <Avatar m={m} size={28} />
-          <span className="text-sm">{m.name}</span>
+          <span className="max-w-[60vw] text-sm [overflow-wrap:anywhere]">{m.name}</span>
           {m.role === "LEAD" && (
             <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2">lead</span>
           )}

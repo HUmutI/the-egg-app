@@ -12,6 +12,7 @@ import {
   tags,
   users,
 } from "@/db/schema";
+import { isAdmin } from "@/lib/admin";
 import { getCurrentEvent } from "@/lib/events";
 
 export type ActivityKind = "shipped" | "joined" | "update" | "heart" | "hearted" | "applied";
@@ -174,6 +175,13 @@ export async function loadProfile(userId: string): Promise<ProfileData> {
 
   const eventById = new Map(allEvents.map((e) => [e.id, e]));
   const shippedEventIds = new Set(eventLinks.map((e) => e.eventId));
+  // Organizers host every Sunday that has happened; that counts as being
+  // there, so the egg grows for them too.
+  if (isAdmin(userId)) {
+    for (const e of allEvents) {
+      if (e.startsAt.getTime() <= Date.now()) shippedEventIds.add(e.id);
+    }
+  }
   const sundays = allEvents
     .filter((e) => shippedEventIds.has(e.id))
     .map(({ slug, title, number, startsAt }) => ({ slug, title, number, startsAt }));

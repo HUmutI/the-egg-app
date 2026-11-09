@@ -8,6 +8,10 @@ import { applicationModeEnum, eventApplications, pitchPhaseEnum, users } from "@
 import { isAdmin } from "@/lib/admin";
 import { createEvent, setApplicationStatus, setPitchPhase, setProjectStatus, updateEvent } from "./actions";
 import { loadSubmissionsByEvent } from "@/lib/submissions";
+import { loadRoster } from "@/lib/roster";
+import { STAGES } from "@/components/egg-stages";
+import { EggGrowth } from "@/components/egg-growth";
+import Image from "next/image";
 
 const PHASE_LABEL: Record<string, string> = {
   NOT_STARTED: "building",
@@ -56,7 +60,7 @@ export default async function AdminPage() {
     );
   }
 
-  const [groups, pendingApplications, userCount] = await Promise.all([
+  const [groups, pendingApplications, userCount, roster] = await Promise.all([
     loadSubmissionsByEvent(),
     db
       .select({ application: eventApplications, applicant: users })
@@ -64,6 +68,7 @@ export default async function AdminPage() {
       .innerJoin(users, eq(eventApplications.userId, users.id))
       .where(eq(eventApplications.status, "PENDING")),
     db.select({ id: users.id }).from(users).then((r) => r.length),
+    loadRoster(),
   ]);
 
   const nextNumber = (groups[0]?.event.number ?? 0) + 1;
@@ -234,6 +239,62 @@ export default async function AdminPage() {
               <span className="ml-3 font-mono text-[11px] text-ink-2">10:30 → 20:00 Istanbul, applications off, phase “building”</span>
             </div>
           </form>
+        </section>
+
+        <section className="mt-16">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="font-display text-lg font-medium">the carton ({roster.rows.length} people)</h2>
+            <ul className="flex flex-wrap gap-2">
+              {STAGES.map((st, i) => (
+                <li key={st.label} className="rounded-full border border-ink-3 bg-cream px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2">
+                  {st.label} <b className="text-ink">{roster.stageCounts[i]}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <ul className="mt-4 divide-y divide-ink-3/70 rounded-2xl border border-ink-3 bg-cream">
+            {roster.rows.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                <div className="flex w-12 shrink-0 justify-center">
+                  <EggGrowth hackCount={r.sundays} size={44} />
+                </div>
+                {r.avatar ? (
+                  <Image src={r.avatar} alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink object-cover" />
+                ) : (
+                  <span className="h-8 w-8 shrink-0 rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink bg-lav" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-display font-medium">{r.name}</span>
+                    {r.username && <span className="font-mono text-[11px] text-ink-2">@{r.username}</span>}
+                    {r.admin && <span className="rounded-full bg-ink px-1.5 py-px font-mono text-[9px] uppercase tracking-[0.12em] text-cream">admin</span>}
+                    <span className="rounded-full bg-butter px-2 py-px font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2">
+                      {r.stageLabel} · {r.sundays} sunday{r.sundays === 1 ? "" : "s"}
+                    </span>
+                  </p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-ink-2">
+                    {r.projects.length === 0 ? (
+                      <span>no project yet</span>
+                    ) : (
+                      r.projects.map((p) => (
+                        <Link key={p.slug} href={`/projects/${p.slug}`} className="underline">
+                          {p.title}
+                          {p.role === "LEAD" ? " (lead)" : ""}
+                        </Link>
+                      ))
+                    )}
+                    <span>♥ {r.heartsReceived} got · {r.heartsGiven} gave</span>
+                    {r.applications.map((a) => (
+                      <span key={`${a.eventNumber}-${a.status}`}>
+                        #{String(a.eventNumber).padStart(3, "0")} {a.status.toLowerCase()}
+                      </span>
+                    ))}
+                    <span>joined {istanbul(r.joinedAt)}</span>
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="mt-16">

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { BlobField } from "@/components/blob-field";
 import { SiteHeader } from "@/components/site-header";
 import { SubmitButton } from "@/components/submit-button";
+import { TeamPicker } from "@/components/team-picker";
 import { db } from "@/db";
 import { projects } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
@@ -30,7 +31,7 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-xl flex-1 px-[clamp(16px,4vw,56px)] py-16">
+      <main className="mx-auto w-full max-w-xl flex-1 px-[clamp(16px,4vw,56px)] py-12 sm:py-16">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">edit</p>
         <h1 className="mt-3 font-display text-[clamp(28px,5vw,44px)] font-medium leading-[1.1]">
           {project.title}
@@ -51,7 +52,7 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
 
           <label className="flex flex-col gap-2">
             <span className="font-mono text-xs uppercase tracking-wide text-ink-2">description</span>
-            <textarea name="description" rows={6} defaultValue={project.description ?? ""} className="field" />
+            <textarea name="description" rows={6} maxLength={5000} defaultValue={project.description ?? ""} className="field" />
           </label>
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -94,15 +95,7 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
             {people.length === 0 ? (
               <p className="text-sm text-ink-2">Nobody else has an account yet.</p>
             ) : (
-              <div className="grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-2xl border border-ink-3 bg-cream p-3 sm:grid-cols-2">
-                {people.map((p) => (
-                  <label key={p.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-butter">
-                    <input type="checkbox" name="members" value={p.id} defaultChecked={memberIds.has(p.id)} className="accent-ink" />
-                    <span className="truncate">{p.name}</span>
-                    {p.username && <span className="truncate font-mono text-[11px] text-ink-2">@{p.username}</span>}
-                  </label>
-                ))}
-              </div>
+              <TeamPicker people={people} checked={[...memberIds]} lead={lead?.name ?? "the lead"} />
             )}
             <p className="text-xs text-ink-2">Missing someone? They can also open this project and tap &ldquo;I&rsquo;m on this team&rdquo; themselves.</p>
           </fieldset>

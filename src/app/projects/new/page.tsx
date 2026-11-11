@@ -7,6 +7,7 @@ import { FormDraft } from "@/components/form-draft";
 import { BlobField } from "@/components/blob-field";
 import { SiteHeader } from "@/components/site-header";
 import { SubmitButton } from "@/components/submit-button";
+import { TeamPicker } from "@/components/team-picker";
 import { createProject } from "./actions";
 
 const CLOSED_COPY: Record<string, string> = {
@@ -27,7 +28,7 @@ export default async function NewProject() {
     return (
       <div className="flex min-h-screen flex-col bg-butter text-ink">
         <SiteHeader />
-        <main className="mx-auto w-full max-w-xl flex-1 px-[clamp(16px,4vw,56px)] py-16">
+        <main className="mx-auto w-full max-w-xl flex-1 px-[clamp(16px,4vw,56px)] py-12 sm:py-16">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
             submit
           </p>
@@ -52,7 +53,7 @@ export default async function NewProject() {
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-xl flex-1 px-[clamp(16px,4vw,56px)] py-16">
+      <main className="mx-auto w-full max-w-xl flex-1 px-[clamp(16px,4vw,56px)] py-12 sm:py-16">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
           submit · {event.title}
         </p>
@@ -148,15 +149,7 @@ export default async function NewProject() {
                 Nobody else has an account yet. Teammates can join from the project page once they sign up.
               </p>
             ) : (
-              <div className="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto rounded-2xl border border-ink-3 bg-cream p-3 sm:grid-cols-2">
-                {people.map((p) => (
-                  <label key={p.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-butter">
-                    <input type="checkbox" name="members" value={p.id} className="accent-ink" />
-                    <span className="truncate">{p.name}</span>
-                    {p.username && <span className="truncate font-mono text-[11px] text-ink-2">@{p.username}</span>}
-                  </label>
-                ))}
-              </div>
+              <TeamPicker people={people} />
             )}
           </fieldset>
 

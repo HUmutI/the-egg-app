@@ -2,7 +2,7 @@ import { asc, desc, gte } from "drizzle-orm";
 import { db } from "@/db";
 import { events } from "@/db/schema";
 
-// A Sunday runs 10:30 to 20:00, with submissions and voting at the end, so an
+// A Sunday runs 10:30 to 18:30, with submissions and voting at the end, so an
 // event stays "current" for a day after it starts to give them room.
 const LIVE_FOR_MS = 24 * 60 * 60 * 1000;
 

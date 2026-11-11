@@ -236,7 +236,7 @@ export default async function AdminPage() {
               <button type="submit" className="btn btn--sm">
                 create event →
               </button>
-              <span className="ml-3 font-mono text-[11px] text-ink-2">10:30 → 20:00 Istanbul, applications off, phase “building”</span>
+              <span className="ml-3 font-mono text-[11px] text-ink-2">10:30 → 18:30 Istanbul, applications off, phase “building”</span>
             </div>
           </form>
         </section>

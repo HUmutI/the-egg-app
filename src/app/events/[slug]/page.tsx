@@ -32,10 +32,10 @@ function formatDate(d: Date) {
 
 const PHASES = [
   { key: "NOT_STARTED", label: "building", time: "all day" },
-  { key: "SUBMISSIONS_OPEN", label: "submit", time: "before 19:00" },
-  { key: "SUBMISSIONS_CLOSED", label: "pitches", time: "19:00" },
+  { key: "SUBMISSIONS_OPEN", label: "submit", time: "before 17:30" },
+  { key: "SUBMISSIONS_CLOSED", label: "pitches", time: "17:30" },
   { key: "VOTING", label: "voting", time: "after pitches" },
-  { key: "RESULTS", label: "results", time: "by 20:00" },
+  { key: "RESULTS", label: "results", time: "by 18:30" },
 ] as const;
 
 const PITCH_COPY: Record<string, { title: string; body: string }> = {
@@ -72,9 +72,9 @@ const SUBMIT_LABEL: Record<string, string> = {
 const DAY = [
   { time: "10:30", title: "Doors & ideas", body: "Coffee, hellos. Ideas go in the shared doc, owners explain theirs, teams form." },
   { time: "12:00", title: "Build", body: "Heads down. Build it, break it, build it again." },
-  { time: "15:00", title: "Pizza", body: "Non-negotiable. The second, better idea shows up here." },
-  { time: "19:00", title: "Hatch", body: "Hacking stops. Three to four minutes per team, everybody claps. Then the vote." },
-  { time: "20:00", title: "Afterglow", body: "Lights out. Cold pizza, the metro home, a group chat all week." },
+  { time: "16:30", title: "Pizza", body: "Non-negotiable. The second, better idea shows up here." },
+  { time: "17:30", title: "Hatch", body: "Hacking stops. Three to four minutes per team, everybody claps. Then the vote." },
+  { time: "18:30", title: "Afterglow", body: "Lights out. Cold pizza, the metro home, a group chat all week." },
 ];
 
 export default async function EventPage({
@@ -229,7 +229,7 @@ export default async function EventPage({
               <div>
                 <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">when</p>
                 <p className="mt-1.5 text-ink-2">
-                  Sunday. Doors at 10:30, pitches at 19:00, done by 20:00. Pizza somewhere in between.
+                  Sunday. Doors at 10:30, pitches at 17:30, done by 18:30. Pizza somewhere in between.
                 </p>
               </div>
               {event.location && (

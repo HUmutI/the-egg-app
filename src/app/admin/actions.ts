@@ -74,7 +74,7 @@ export async function createEvent(formData: FormData) {
 
   const slug = `the-egg-${String(number).padStart(3, "0")}`;
   const startsAt = new Date(`${date}T10:30:00+03:00`);
-  const endsAt = new Date(`${date}T20:00:00+03:00`);
+  const endsAt = new Date(`${date}T18:30:00+03:00`);
 
   await db
     .insert(events)

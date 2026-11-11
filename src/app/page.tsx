@@ -64,7 +64,7 @@ export default async function Home() {
           <WordReveal>Pitch it.</WordReveal>{" "}
           <PopIn className="relative">
             <mark className="rounded bg-yolk px-2 text-ink">Ship it.</mark>
-            <span className="hand pointer-events-none absolute -right-4 top-full mt-1 whitespace-nowrap rotate-[-7deg] text-2xl font-normal tracking-normal sm:-right-10 sm:text-3xl">
+            <span className="hand pointer-events-none absolute right-0 top-full mt-1 whitespace-nowrap rotate-[-7deg] text-xl font-normal tracking-normal sm:-right-10 sm:text-3xl">
               same Sunday.
             </span>
           </PopIn>

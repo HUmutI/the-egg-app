@@ -92,7 +92,7 @@ export default async function AdminPage() {
 
         <section className="mt-10 space-y-6">
           {groups.map(({ event: e, submissions }) => (
-            <div key={e.id} className="rounded-2xl border border-ink-3 bg-cream p-6">
+            <div key={e.id} className="rounded-2xl border border-ink-3 bg-cream p-4 sm:p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <div>
                   <h2 className="font-display text-xl font-medium">
@@ -133,9 +133,8 @@ export default async function AdminPage() {
                 <summary className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.15em] text-ink-2">
                   applications settings
                 </summary>
-                <form action={updateEvent} className="mt-3 flex flex-wrap items-center gap-4">
+                <form action={updateEvent} className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
                   <input type="hidden" name="eventId" value={e.id} />
-                  <input type="hidden" name="pitchPhase" value={e.pitchPhase} />
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" name="applicationsOpen" defaultChecked={e.applicationsOpen} />
                     applications open
@@ -163,9 +162,9 @@ export default async function AdminPage() {
               {submissions.length > 0 && (
                 <ol className="mt-6 divide-y divide-ink-3/70 border-t border-ink-3/70">
                   {submissions.map((s, i) => (
-                    <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                      <span className="w-6 shrink-0 font-display text-lg italic text-pink-deep">{i + 1}</span>
-                      <div className="min-w-0 flex-1">
+                    <li key={s.id} className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-start gap-x-3 py-3 sm:grid-cols-[24px_minmax(0,1fr)_auto] sm:gap-x-4">
+                      <span className="font-display text-lg italic leading-snug text-pink-deep">{i + 1}</span>
+                      <div className="min-w-0">
                         <Link href={`/projects/${s.slug}`} className="font-display font-medium hover:underline">
                           {s.title}
                         </Link>
@@ -174,11 +173,15 @@ export default async function AdminPage() {
                             {s.status.toLowerCase()}
                           </span>
                         )}
-                        <p className="truncate text-sm text-ink-2">{s.preview}</p>
+                        <p className="line-clamp-2 text-sm text-ink-2">{s.preview}</p>
                         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-ink-2">
-                          <span className="inline-flex items-center gap-1.5">
-                            <TeamAvatars members={s.team} size={18} />
-                            {s.team.map((m) => m.name).join(", ") || "no team"}
+                          <span className="inline-flex min-w-0 items-start gap-1.5">
+                            <span className="shrink-0">
+                              <TeamAvatars members={s.team} size={18} />
+                            </span>
+                            <span className="min-w-0 [overflow-wrap:anywhere]">
+                              {s.team.map((m) => m.name).join(", ") || "no team"}
+                            </span>
                           </span>
                           {s.githubUrl && (
                             <a href={s.githubUrl} target="_blank" rel="noreferrer" className="underline">
@@ -193,14 +196,16 @@ export default async function AdminPage() {
                           <span>{istanbul(s.createdAt)}</span>
                         </p>
                       </div>
-                      <span className="font-mono text-sm">♥ {s.hearts}</span>
-                      <form action={setProjectStatus}>
-                        <input type="hidden" name="projectId" value={s.id} />
-                        <input type="hidden" name="status" value={s.status === "DELISTED" ? "APPROVED" : "DELISTED"} />
-                        <button type="submit" className="btn btn--ghost btn--xs">
-                          {s.status === "DELISTED" ? "relist" : "hide"}
-                        </button>
-                      </form>
+                      <div className="flex flex-col items-end gap-2">
+                        <span className="whitespace-nowrap font-mono text-sm">♥ {s.hearts}</span>
+                        <form action={setProjectStatus}>
+                          <input type="hidden" name="projectId" value={s.id} />
+                          <input type="hidden" name="status" value={s.status === "DELISTED" ? "APPROVED" : "DELISTED"} />
+                          <button type="submit" className="btn btn--ghost btn--xs">
+                            {s.status === "DELISTED" ? "relist" : "hide"}
+                          </button>
+                        </form>
+                      </div>
                     </li>
                   ))}
                 </ol>
@@ -211,7 +216,7 @@ export default async function AdminPage() {
 
         <section className="mt-16">
           <h2 className="font-display text-lg font-medium">next Sunday</h2>
-          <form action={createEvent} className="mt-4 grid grid-cols-1 gap-4 rounded-2xl border border-dashed border-ink-3 bg-cream/60 p-6 sm:grid-cols-2">
+          <form action={createEvent} className="mt-4 grid grid-cols-1 gap-4 rounded-2xl border border-dashed border-ink-3 bg-cream/60 p-4 sm:grid-cols-2 sm:p-6">
             <label className="flex flex-col gap-1.5">
               <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-ink-2">number</span>
               <input name="number" type="number" min={1} required defaultValue={nextNumber} className="field" />
@@ -232,11 +237,11 @@ export default async function AdminPage() {
               <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-ink-2">tagline</span>
               <input name="tagline" placeholder="Second Sunday." className="field" />
             </label>
-            <div className="sm:col-span-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:col-span-2">
               <button type="submit" className="btn btn--sm">
                 create event →
               </button>
-              <span className="ml-3 font-mono text-[11px] text-ink-2">10:30 → 18:30 Istanbul, applications off, phase “building”</span>
+              <span className="font-mono text-[11px] text-ink-2">10:30 → 18:30 Istanbul, applications off, phase “building”</span>
             </div>
           </form>
         </section>
@@ -254,18 +259,18 @@ export default async function AdminPage() {
           </div>
           <ul className="mt-4 divide-y divide-ink-3/70 rounded-2xl border border-ink-3 bg-cream">
             {roster.rows.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                <div className="flex w-12 shrink-0 justify-center">
-                  <EggGrowth hackCount={r.sundays} size={44} />
+              <li key={r.id} className="flex items-start gap-x-3 px-3 py-3 sm:items-center sm:gap-x-4 sm:px-4">
+                <div className="flex w-10 shrink-0 justify-center sm:w-12">
+                  <EggGrowth hackCount={r.sundays} size={40} />
                 </div>
                 {r.avatar ? (
-                  <Image src={r.avatar} alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink object-cover" />
+                  <Image src={r.avatar} alt="" width={32} height={32} className="hidden h-8 w-8 shrink-0 sm:block rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink object-cover" />
                 ) : (
-                  <span className="h-8 w-8 shrink-0 rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink bg-lav" />
+                  <span className="hidden h-8 w-8 shrink-0 rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink bg-lav sm:block" />
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="font-display font-medium">{r.name}</span>
+                    <span className="min-w-0 font-display font-medium [overflow-wrap:anywhere]">{r.name}</span>
                     {r.username && <span className="font-mono text-[11px] text-ink-2">@{r.username}</span>}
                     {r.admin && <span className="rounded-full bg-ink px-1.5 py-px font-mono text-[9px] uppercase tracking-[0.12em] text-cream">admin</span>}
                     <span className="rounded-full bg-butter px-2 py-px font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2">
@@ -277,7 +282,7 @@ export default async function AdminPage() {
                       <span>no project yet</span>
                     ) : (
                       r.projects.map((p) => (
-                        <Link key={p.slug} href={`/projects/${p.slug}`} className="underline">
+                        <Link key={p.slug} href={`/projects/${p.slug}`} className="underline [overflow-wrap:anywhere]">
                           {p.title}
                           {p.role === "LEAD" ? " (lead)" : ""}
                         </Link>
@@ -308,10 +313,10 @@ export default async function AdminPage() {
             {pendingApplications.map(({ application, applicant }) => (
               <li
                 key={`${application.eventId}-${application.userId}`}
-                className="flex items-center justify-between rounded-xl border border-ink-3 bg-cream px-4 py-3"
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-ink-3 bg-cream px-4 py-3"
               >
-                <span>{applicant.name}</span>
-                <div className="flex gap-2">
+                <span className="min-w-0 [overflow-wrap:anywhere]">{applicant.name}</span>
+                <div className="flex shrink-0 gap-2">
                   <form action={setApplicationStatus}>
                     <input type="hidden" name="eventId" value={application.eventId} />
                     <input type="hidden" name="applicantId" value={application.userId} />

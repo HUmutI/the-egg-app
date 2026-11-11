@@ -54,18 +54,21 @@ function timeAgo(d: Date) {
   if (s < 86400 * 30) return `${Math.floor(s / 86400)}d ago`;
   return shortDate(d);
 }
+/** Calendar days from today to `d`, both read in Istanbul — so the morning of a Sunday is "today", not "in 1 day". */
 function daysUntil(d: Date) {
-  return Math.ceil((d.getTime() - Date.now()) / 86400000);
+  const day = (x: Date) =>
+    Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(x));
+  return Math.round((day(d) - day(new Date())) / 86400000);
 }
 
 function Stat({ n, label, note, hot }: { n: number | string; label: string; note?: string; hot?: boolean }) {
   return (
-    <div className="relative border-b border-r border-ink-3/70 px-4 py-4 sm:px-5">
+    <div className="relative min-w-0 border-b border-r border-ink-3/70 px-3 py-4 sm:px-5">
       <p className={`font-display text-[clamp(28px,3.4vw,40px)] font-medium leading-none ${hot ? "text-tomato" : ""}`}>
         {n}
       </p>
       <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.15em] text-ink-2">{label}</p>
-      {note && <span className="hand absolute right-3 top-2 rotate-[8deg] text-lg">{note}</span>}
+      {note && <span className="hand absolute right-2 top-1.5 rotate-[8deg] text-base sm:right-3 sm:top-2 sm:text-lg">{note}</span>}
     </div>
   );
 }
@@ -112,9 +115,9 @@ export function ProfileView({ data }: { data: ProfileData }) {
       <Reveal>
         <div className="relative overflow-hidden rounded-[var(--radius-egg)] border border-ink-3 bg-cream">
           <div className="grid grid-cols-1 md:grid-cols-[1fr_auto]">
-            <div className="p-6 sm:p-8">
+            <div className="p-5 sm:p-8">
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">your egg</p>
-              <div className="mt-5 flex items-start gap-5">
+              <div className="mt-5 flex flex-col items-start gap-4 min-[420px]:flex-row min-[420px]:gap-5">
                 <div className="relative shrink-0">
                   {me.avatar ? (
                     <Image
@@ -133,7 +136,7 @@ export function ProfileView({ data }: { data: ProfileData }) {
                     <span className="hand absolute -right-3 -top-2 rotate-[12deg] text-xl">veteran</span>
                   )}
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 max-w-full">
                   <h1 className="font-display text-[clamp(28px,4vw,40px)] font-medium leading-[1.02]">
                     <WordReveal>{me.name}</WordReveal>
                   </h1>
@@ -309,7 +312,7 @@ export function ProfileView({ data }: { data: ProfileData }) {
                   className={`absolute -left-[31px] top-1 block h-3.5 w-3 rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink ${KIND_FILL[a.kind]}`}
                 />
                 <div className="flex flex-wrap items-baseline gap-x-3">
-                  <Link href={a.href} className="font-medium hover:underline">
+                  <Link href={a.href} className="min-w-0 font-medium [overflow-wrap:anywhere] hover:underline">
                     {a.title}
                   </Link>
                   <span className="font-mono text-[11px] text-ink-2">{timeAgo(a.at)}</span>
@@ -351,19 +354,18 @@ export function ProfileView({ data }: { data: ProfileData }) {
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             {projects.map((p, i) => (
-              <Reveal key={p.id} delay={(i % 3) * 0.1}>
                 <ProjectCard
-                  project={p}
-                  index={i}
-                  badge={<Chip tone={p.role === "led" ? "ink" : "mint"}>{p.role}</Chip>}
-                  meta={
-                    <>
-                      <Chip tone="ghost">♥ {p.likes}</Chip>
-                      {p.status !== "APPROVED" && <Chip tone="peach">{p.status.toLowerCase()}</Chip>}
-                    </>
-                  }
-                />
-              </Reveal>
+                key={p.id}
+                project={p}
+                index={i}
+                badge={<Chip tone={p.role === "led" ? "ink" : "mint"}>{p.role}</Chip>}
+                meta={
+                  <>
+                    <Chip tone="ghost">♥ {p.likes}</Chip>
+                    {p.status !== "APPROVED" && <Chip tone="peach">{p.status.toLowerCase()}</Chip>}
+                  </>
+                }
+              />
             ))}
           </div>
         )}

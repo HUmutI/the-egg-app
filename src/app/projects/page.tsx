@@ -8,7 +8,6 @@ import { likes } from "@/db/schema";
 import { HeartButton } from "@/components/heart-button";
 import { toggleLike } from "@/app/events/[slug]/actions";
 import { SiteHeader } from "@/components/site-header";
-import { Reveal } from "@/components/reveal";
 import { EmptyState } from "@/components/empty-state";
 import { Chip } from "@/components/project-card";
 import { HandEgg, EGG_FILL_CYCLE } from "@/components/hand-egg";
@@ -67,20 +66,28 @@ function SubmissionRow({
   s,
   index,
   showRank,
+  crowned,
   heart,
 }: {
   s: Submission;
   index: number;
   showRank: boolean;
+  /** The room's favourite of a finished Sunday. */
+  crowned?: boolean;
   heart: React.ReactNode;
 }) {
   const fill = EGG_FILL_CYCLE[index % EGG_FILL_CYCLE.length];
   const photo = s.thumbnailUrl ?? s.teamPhotoUrl;
   return (
     <li
-      className="egg-card grid grid-cols-[88px_minmax(0,1fr)] gap-3 rounded-[var(--radius-egg)] border border-ink-3 bg-cream p-4 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-6 sm:p-5"
+      className={`egg-card relative grid grid-cols-[88px_minmax(0,1fr)] gap-3 rounded-[var(--radius-egg)] border bg-cream p-4 ${crowned ? "border-ink" : "border-ink-3"} sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-6 sm:p-5`}
       style={{ ["--tilt" as string]: index % 2 === 0 ? "-0.6deg" : "0.6deg" }}
     >
+      {crowned && (
+        <span className="hand pointer-events-none absolute -top-3 left-3 z-10 rotate-[-5deg] rounded-full bg-butter px-2 text-xl sm:-top-4 sm:text-2xl">
+          the room&rsquo;s favourite
+        </span>
+      )}
       <Link href={`/projects/${s.slug}`} className="relative block aspect-[3/2] overflow-hidden rounded-xl border border-ink-3 bg-butter">
         {photo ? (
           <Image src={photo} alt={s.title} width={320} height={214} className="h-full w-full object-cover" />
@@ -220,43 +227,41 @@ export default async function ProjectsIndex() {
               const ranked = event.pitchPhase === "VOTING" || event.pitchPhase === "RESULTS";
               return (
                 <section key={event.id}>
-                  <Reveal>
-                    <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-ink pt-4">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <Link href={`/events/${event.slug}`} className="font-display text-2xl font-medium hover:underline">
-                          {event.title}
-                        </Link>
-                        <Chip tone="ghost">Nº {String(event.number).padStart(3, "0")}</Chip>
-                        {event.pitchPhase === "VOTING" && <Chip tone="tomato">voting now</Chip>}
-                        {event.pitchPhase === "SUBMISSIONS_OPEN" && <Chip tone="mint">submissions open</Chip>}
-                      </div>
-                      <p className="font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
-                        {sundayDate(event.startsAt)} · {submissions.length} project{submissions.length === 1 ? "" : "s"}
-                      </p>
+                  <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-ink pt-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Link href={`/events/${event.slug}`} className="font-display text-2xl font-medium hover:underline">
+                        {event.title}
+                      </Link>
+                      <Chip tone="ghost">Nº {String(event.number).padStart(3, "0")}</Chip>
+                      {event.pitchPhase === "VOTING" && <Chip tone="tomato">voting now</Chip>}
+                      {event.pitchPhase === "SUBMISSIONS_OPEN" && <Chip tone="mint">submissions open</Chip>}
                     </div>
-                  </Reveal>
+                    <p className="font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
+                      {sundayDate(event.startsAt)} · {submissions.length} project{submissions.length === 1 ? "" : "s"}
+                    </p>
+                  </div>
                   {submissions.length === 0 ? (
                     <p className="mt-6 font-display text-lg italic text-ink-2">Nothing submitted yet for this Sunday.</p>
                   ) : (
                     <ol className="mt-6 space-y-4">
                       {submissions.map((s, i) => (
-                        <Reveal key={s.id} delay={(i % 3) * 0.08}>
-                          <SubmissionRow
-                            s={s}
-                            index={i}
-                            showRank={ranked}
-                            heart={
-                              <Heart
-                                s={s}
-                                eventSlug={event.slug}
-                                voting={event.pitchPhase === "VOTING"}
-                                userId={userId ?? null}
-                                liked={myLikes.has(s.id)}
-                                mine={!!userId && s.team.some((m) => m.id === userId)}
-                              />
-                            }
-                          />
-                        </Reveal>
+                        <SubmissionRow
+                          key={s.id}
+                          s={s}
+                          index={i}
+                          showRank={ranked}
+                          crowned={event.pitchPhase === "RESULTS" && i === 0 && s.hearts > 0}
+                          heart={
+                            <Heart
+                              s={s}
+                              eventSlug={event.slug}
+                              voting={event.pitchPhase === "VOTING"}
+                              userId={userId ?? null}
+                              liked={myLikes.has(s.id)}
+                              mine={!!userId && s.team.some((m) => m.id === userId)}
+                            />
+                          }
+                        />
                       ))}
                     </ol>
                   )}

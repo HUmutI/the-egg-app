@@ -83,7 +83,7 @@ export default async function EventPage({
 }: PageProps<"/events/[slug]">) {
   const { slug } = await params;
   const sp = await searchParams;
-  const tab = typeof sp.tab === "string" ? sp.tab : "info";
+  const tab = sp.tab === "projects" || sp.tab === "pitch" ? sp.tab : "info";
 
   const event = await db.query.events.findFirst({
     where: eq(events.slug, slug),
@@ -206,11 +206,13 @@ export default async function EventPage({
           )}
         </div>
 
-        <nav className="mt-14 flex gap-6 border-b border-ink-3 font-sans text-sm font-medium">
+        <nav aria-label="event sections" className="mt-10 flex gap-6 border-b border-ink-3 font-sans text-sm font-medium sm:mt-14">
           {tabs.map((t) => (
             <Link
               key={t.key}
               href={t.key === "info" ? `/events/${slug}` : `/events/${slug}?tab=${t.key}`}
+              aria-current={t.key === tab ? "page" : undefined}
+              scroll={false}
               className={`tab flex items-center gap-1.5 ${t.key === tab ? "is-active" : ""}`}
             >
               {t.label}
@@ -326,38 +328,37 @@ export default async function EventPage({
             ) : (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 {eventProjects.map((p, i) => (
-                  <Reveal key={p.id} delay={(i % 3) * 0.1}>
                     <ProjectCard
-                      project={p}
-                      index={i}
-                      badge={myTeams.has(p.id) ? <Chip tone="yolk">your team</Chip> : undefined}
-                      meta={
-                        <>
-                          <TeamAvatars members={teams.get(p.id) ?? []} />
-                          <Chip tone="ghost">♥ {likeCounts.get(p.id) ?? 0}</Chip>
-                        </>
-                      }
-                      action={
-                        event.pitchPhase === "VOTING" ? (
-                          myTeams.has(p.id) ? (
-                            <Chip tone="yolk">your team</Chip>
-                          ) : !userId ? (
-                            <SignInButton mode="modal">
-                              <button type="button" className="btn btn--ghost btn--sm btn--tomato min-w-[72px]">
-                                ♥ {likeCounts.get(p.id) ?? 0}
-                              </button>
-                            </SignInButton>
-                          ) : (
-                            <form action={toggleLike}>
-                              <input type="hidden" name="projectSlug" value={p.slug} />
-                              <input type="hidden" name="eventSlug" value={slug} />
-                              <HeartButton count={likeCounts.get(p.id) ?? 0} liked={likedByMe.has(p.id)} />
-                            </form>
-                          )
-                        ) : undefined
-                      }
-                    />
-                  </Reveal>
+                    key={p.id}
+                    project={p}
+                    index={i}
+                    badge={myTeams.has(p.id) ? <Chip tone="yolk">your team</Chip> : undefined}
+                    meta={
+                      <>
+                        <TeamAvatars members={teams.get(p.id) ?? []} />
+                        <Chip tone="ghost">♥ {likeCounts.get(p.id) ?? 0}</Chip>
+                      </>
+                    }
+                    action={
+                      event.pitchPhase === "VOTING" ? (
+                        myTeams.has(p.id) ? (
+                          <Chip tone="yolk">your team</Chip>
+                        ) : !userId ? (
+                          <SignInButton mode="modal">
+                            <button type="button" className="btn btn--ghost btn--sm btn--tomato min-w-[72px]">
+                              ♥ {likeCounts.get(p.id) ?? 0}
+                            </button>
+                          </SignInButton>
+                        ) : (
+                          <form action={toggleLike}>
+                            <input type="hidden" name="projectSlug" value={p.slug} />
+                            <input type="hidden" name="eventSlug" value={slug} />
+                            <HeartButton count={likeCounts.get(p.id) ?? 0} liked={likedByMe.has(p.id)} />
+                          </form>
+                        )
+                      ) : undefined
+                    }
+                  />
                 ))}
               </div>
             )}
@@ -378,7 +379,7 @@ export default async function EventPage({
                       }`}
                     />
                     <p
-                      className={`mt-2 truncate font-mono text-[10px] uppercase tracking-[0.12em] ${
+                      className={`mt-2 truncate font-mono text-[9px] uppercase tracking-[0.06em] sm:text-[10px] sm:tracking-[0.12em] ${
                         now ? "text-ink" : "text-ink-2"
                       }`}
                     >
@@ -446,45 +447,48 @@ export default async function EventPage({
                     return (
                       <li
                         key={p.id}
-                        className={`egg-card flex items-center gap-4 rounded-2xl border bg-cream px-5 py-4 ${
+                        className={`egg-card flex items-center gap-3 rounded-2xl border bg-cream px-4 py-4 sm:gap-4 sm:px-5 ${
                           winner ? "border-ink" : "border-ink-3"
                         }`}
                         style={{ ["--tilt" as string]: "0deg" }}
                       >
-                        <span className="w-8 shrink-0 font-display text-2xl font-light italic text-pink-deep">
+                        <span className="w-6 shrink-0 font-display text-2xl font-light italic text-pink-deep sm:w-8">
                           {i + 1}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <Link href={`/projects/${p.slug}`} className="font-display text-lg font-medium leading-tight hover:underline">
+                          <Link href={`/projects/${p.slug}`} className="font-display text-lg font-medium leading-tight [overflow-wrap:anywhere] hover:underline">
                             {p.title}
                           </Link>
-                          <p className="truncate text-sm text-ink-2">{p.preview}</p>
+                          {winner && <span className="hand ml-2 inline-block rotate-[-6deg] text-xl sm:hidden">winner!</span>}
+                          <p className="mt-0.5 line-clamp-2 text-sm text-ink-2">{p.preview}</p>
                           <div className="mt-1.5">
                             <TeamAvatars members={teams.get(p.id) ?? []} size={20} />
                           </div>
                         </div>
                         {winner && <span className="hand hidden rotate-[-6deg] text-2xl sm:block">winner!</span>}
-                        {event.pitchPhase === "VOTING" ? (
-                          mine ? (
-                            <Chip tone="yolk">your team · ♥ {count}</Chip>
-                          ) : !userId ? (
-                            <SignInButton mode="modal">
-                              <button type="button" className="btn btn--ghost btn--sm btn--tomato min-w-[72px]">
-                                ♥ {count}
-                              </button>
-                            </SignInButton>
+                        <div className="shrink-0">
+                          {event.pitchPhase === "VOTING" ? (
+                            mine ? (
+                              <Chip tone="yolk">your team · ♥ {count}</Chip>
+                            ) : !userId ? (
+                              <SignInButton mode="modal">
+                                <button type="button" className="btn btn--ghost btn--sm btn--tomato min-w-[72px]">
+                                  ♥ {count}
+                                </button>
+                              </SignInButton>
+                            ) : (
+                              <form action={toggleLike}>
+                                <input type="hidden" name="projectSlug" value={p.slug} />
+                                <input type="hidden" name="eventSlug" value={slug} />
+                                <HeartButton count={count} liked={likedByMe.has(p.id)} />
+                              </form>
+                            )
+                          ) : event.pitchPhase === "SUBMISSIONS_CLOSED" ? (
+                            <Chip tone="ghost">up {i + 1}{i === 0 ? "st" : i === 1 ? "nd" : i === 2 ? "rd" : "th"}</Chip>
                           ) : (
-                            <form action={toggleLike}>
-                              <input type="hidden" name="projectSlug" value={p.slug} />
-                              <input type="hidden" name="eventSlug" value={slug} />
-                              <HeartButton count={count} liked={likedByMe.has(p.id)} />
-                            </form>
-                          )
-                        ) : event.pitchPhase === "SUBMISSIONS_CLOSED" ? (
-                          <Chip tone="ghost">up {i + 1}{i === 0 ? "st" : i === 1 ? "nd" : i === 2 ? "rd" : "th"}</Chip>
-                        ) : (
-                          <Chip tone={winner ? "yolk" : "ghost"}>♥ {count}</Chip>
-                        )}
+                            <Chip tone={winner ? "yolk" : "ghost"}>♥ {count}</Chip>
+                          )}
+                        </div>
                       </li>
                     );
                   })}

@@ -5,6 +5,7 @@ import { desc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { EmptyState } from "@/components/empty-state";
+import { SubmitButton } from "@/components/submit-button";
 import { Chip } from "@/components/project-card";
 import { TeamList } from "@/components/team-avatars";
 import { db } from "@/db";
@@ -64,7 +65,7 @@ export default async function ProjectPage({
   const hearts = heartRows.length;
   const event = eventLinks[0] ?? null;
 
-  if (project.status === "DELISTED" && !canManage) notFound();
+  if (project.status === "DELISTED" && !canManage && !isMember) notFound();
 
   const memberIds = new Set(team.map((m) => m.id));
   const addable = canManage ? (await listPeople()).filter((p) => !memberIds.has(p.id)) : [];
@@ -72,18 +73,20 @@ export default async function ProjectPage({
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-[clamp(16px,4vw,56px)] py-16">
+      <main className="mx-auto w-full max-w-2xl flex-1 px-[clamp(16px,4vw,56px)] py-12 sm:py-16">
         {project.status === "DELISTED" && (
-          <div className="mb-6 flex items-center gap-3">
-            <p className="rounded-full bg-peach px-4 py-2 font-mono text-xs uppercase tracking-[0.12em] text-peach-deep">
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            <p className="rounded-2xl bg-peach px-4 py-2 font-mono text-xs uppercase tracking-[0.12em] text-peach-deep">
               delisted — only the team can see this
             </p>
-            <form action={relistProject}>
-              <input type="hidden" name="slug" value={slug} />
-              <button type="submit" className="btn btn--ghost btn--xs">
-                relist
-              </button>
-            </form>
+            {canManage && (
+              <form action={relistProject}>
+                <input type="hidden" name="slug" value={slug} />
+                <button type="submit" className="btn btn--ghost btn--xs">
+                  relist
+                </button>
+              </form>
+            )}
           </div>
         )}
 
@@ -159,9 +162,9 @@ export default async function ProjectPage({
             {userId && !isMember && project.status !== "DELISTED" && (
               <form action={joinProject}>
                 <input type="hidden" name="slug" value={slug} />
-                <button type="submit" className="btn btn--sm">
+                <SubmitButton className="btn btn--sm" pending="joining…">
                   I&rsquo;m on this team →
-                </button>
+                </SubmitButton>
               </form>
             )}
             {isMember && !isLead && (
@@ -204,7 +207,7 @@ export default async function ProjectPage({
           {canManage && addable.length > 0 && (
             <form action={addMember} className="mt-4 flex flex-wrap items-center gap-2">
               <input type="hidden" name="slug" value={slug} />
-              <select name="memberId" required className="field !w-auto !py-2 text-sm" defaultValue="">
+              <select name="memberId" required className="field min-w-0 max-w-full flex-1 !py-2 text-sm sm:max-w-xs" defaultValue="">
                 <option value="" disabled>
                   add a teammate…
                 </option>
@@ -234,12 +237,13 @@ export default async function ProjectPage({
                 name="body"
                 required
                 rows={3}
+                maxLength={2000}
                 placeholder="What happened today?"
                 className="field"
               />
-              <button type="submit" className="btn btn--sm self-start">
+              <SubmitButton className="btn btn--sm self-start" pending="posting…">
                 post update
-              </button>
+              </SubmitButton>
             </form>
           )}
 

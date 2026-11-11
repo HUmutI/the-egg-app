@@ -17,9 +17,12 @@ export function HeartButton({ count, liked }: { count: number; liked: boolean })
       disabled={pending}
       aria-pressed={on}
       aria-label={on ? "take your heart back" : "give a heart"}
-      className={`btn btn--ghost btn--sm btn--tomato min-w-[72px] ${on ? "is-on" : ""} ${pending ? "opacity-70" : ""}`}
+      className={`btn btn--ghost btn--sm btn--tomato min-w-[72px] ${on ? "is-on" : ""} ${pending ? "opacity-80" : ""}`}
     >
-      ♥ {shown}
+      <span className={pending && on ? "heart-pop" : undefined} aria-hidden="true">
+        ♥
+      </span>{" "}
+      {shown}
     </button>
   );
 }

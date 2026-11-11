@@ -25,10 +25,16 @@ function blobUrl(v: FormDataEntryValue | null) {
   return /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(s) ? s : null;
 }
 
+/** An http(s) link or nothing; a bare "github.com/x" gets https:// in front. */
 function cleanUrl(v: FormDataEntryValue | null) {
-  const s = String(v ?? "").trim();
+  const s = String(v ?? "").trim().slice(0, 300);
   if (!s) return null;
-  return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  const url = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  try {
+    return new URL(url).protocol.startsWith("http") ? url : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function createProject(formData: FormData) {

@@ -1,3 +1,4 @@
+import { APPLY_URL } from "@/lib/apply";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -105,9 +106,14 @@ export function ProfileView({ data }: { data: ProfileData }) {
       ? { chip: <Chip tone="yolk">shipped ✓</Chip>, cta: null }
       : nextEvent.myStatus
         ? { chip: <Chip tone={STATUS_TONE[nextEvent.myStatus]}>{STATUS_LABEL[nextEvent.myStatus]}</Chip>, cta: null }
-        : nextEvent.applicationsOpen
-          ? { chip: null, cta: <Link href={`/events/${nextEvent.slug}`} className="btn btn--sm">apply →</Link> }
-          : { chip: <Chip tone="ghost">applications open soon</Chip>, cta: null }
+        : {
+            chip: null,
+            cta: (
+              <a href={APPLY_URL} target="_blank" rel="noopener" className="btn btn--sm">
+                apply on luma ↗
+              </a>
+            ),
+          }
     : null;
 
   return (
@@ -375,22 +381,20 @@ export function ProfileView({ data }: { data: ProfileData }) {
         {applications.length === 0 ? (
           <EmptyState
             compact
-            note={nextEvent?.applicationsOpen ? "save a seat" : "soon"}
+            note="save a seat"
             tone="mint"
             seed={13}
             title={<>You haven&rsquo;t applied to a Sunday yet.</>}
             body={
               nextEvent
-                ? nextEvent.applicationsOpen
-                  ? `${nextEvent.title} is taking applications. We read every one.`
-                  : `Applications for ${nextEvent.title} open soon. We'll read every one.`
+                ? `${nextEvent.title} is taking applications on Luma. We read every one.`
                 : "No Sunday is scheduled yet."
             }
             action={
               nextEvent && (
-                <Link href={`/events/${nextEvent.slug}`} className={`btn btn--sm ${nextEvent.applicationsOpen ? "" : "btn--ghost"}`}>
-                  {nextEvent.applicationsOpen ? "apply →" : `${nextEvent.title} →`}
-                </Link>
+                <a href={APPLY_URL} target="_blank" rel="noopener" className="btn btn--sm">
+                  apply on luma ↗
+                </a>
               )
             }
           />

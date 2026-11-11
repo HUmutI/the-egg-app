@@ -1,3 +1,4 @@
+import { APPLY_URL } from "@/lib/apply";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
@@ -192,7 +193,12 @@ export default async function EventPage({
           ) : (
             <span className="btn is-off">{SUBMIT_LABEL[event.pitchPhase]}</span>
           )}
-          {(event.applicationsOpen || myApplication) && (
+          {!myApplication && event.pitchPhase === "NOT_STARTED" && (
+            <a href={APPLY_URL} target="_blank" rel="noopener" className="btn btn--ghost">
+              apply on luma ↗
+            </a>
+          )}
+          {myApplication && (
             <form action={applyToEvent}>
               <input type="hidden" name="eventSlug" value={slug} />
               <button

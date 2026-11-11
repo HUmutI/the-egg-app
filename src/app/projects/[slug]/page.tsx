@@ -16,7 +16,6 @@ import { getTeam } from "@/lib/team";
 import {
   addMember,
   delistProject,
-  joinProject,
   leaveProject,
   postUpdate,
   relistProject,
@@ -159,13 +158,8 @@ export default async function ProjectPage({
             <h2 className="font-display text-xl font-medium">
               the team <span className="font-mono text-xs text-ink-2">({team.length})</span>
             </h2>
-            {userId && !isMember && project.status !== "DELISTED" && (
-              <form action={joinProject}>
-                <input type="hidden" name="slug" value={slug} />
-                <SubmitButton className="btn btn--sm" pending="joining…">
-                  I&rsquo;m on this team →
-                </SubmitButton>
-              </form>
+            {userId && !isMember && !admin && project.status !== "DELISTED" && (
+              <p className="text-xs text-ink-2">On this team? Ask the lead to add you.</p>
             )}
             {isMember && !isLead && (
               <form action={leaveProject}>

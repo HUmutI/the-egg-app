@@ -27,6 +27,8 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
   const memberIds = new Set(team.map((m) => m.id));
   const people = (await listPeople()).filter((p) => p.id !== project.launchLeadId);
   const lead = team.find((m) => m.role === "LEAD");
+  // Only the lead (or an admin) changes who's on the team; teammates edit the rest.
+  const canManageTeam = userId === project.launchLeadId || isAdmin(userId);
 
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
@@ -87,6 +89,7 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
             current={project.teamPhotoUrl}
           />
 
+          {canManageTeam ? (
           <fieldset className="flex flex-col gap-2">
             <legend className="font-mono text-xs uppercase tracking-wide text-ink-2">
               teammates <span className="normal-case tracking-normal">(tick everyone on the team{lead ? `; ${lead.name} is the lead` : ""})</span>
@@ -97,8 +100,12 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
             ) : (
               <TeamPicker people={people} checked={[...memberIds]} lead={lead?.name ?? "the lead"} />
             )}
-            <p className="text-xs text-ink-2">Missing someone? They can also open this project and tap &ldquo;I&rsquo;m on this team&rdquo; themselves.</p>
           </fieldset>
+          ) : (
+            <p className="text-sm text-ink-2">
+              Team changes go through {lead?.name ?? "the lead"}.
+            </p>
+          )}
 
           <div className="mt-4 flex flex-wrap gap-3">
             <SubmitButton className="btn" pending="saving…">

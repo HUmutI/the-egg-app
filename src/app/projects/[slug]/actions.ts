@@ -7,7 +7,6 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { projectEvents, events, projectParticipants, projects, projectUpdates, users } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
-import { ensureUser } from "@/lib/users";
 
 async function loadProject(slug: string) {
   if (!slug) return null;
@@ -99,7 +98,8 @@ export async function updateProject(formData: FormData) {
 
   // The edit form carries the whole roster: checked = on the team. The lead
   // always stays. Only ids that exist in `users` are added.
-  if (formData.get("syncMembers") === "1") {
+  const canManageTeam = userId === project.launchLeadId || isAdmin(userId);
+  if (canManageTeam && formData.get("syncMembers") === "1") {
     const wanted = new Set(
       formData.getAll("members").map(String).filter((id) => id && id !== project.launchLeadId),
     );
@@ -122,22 +122,6 @@ export async function updateProject(formData: FormData) {
 
   await revalidateProject(project.id, slug);
   redirect(`/projects/${slug}`);
-}
-
-export async function joinProject(formData: FormData) {
-  const userId = await ensureUser();
-  if (!userId) return;
-
-  const slug = String(formData.get("slug") ?? "");
-  const project = await loadProject(slug);
-  if (!project || project.status === "DELISTED") return;
-
-  await db
-    .insert(projectParticipants)
-    .values({ projectId: project.id, userId, role: "BUILDER" })
-    .onConflictDoNothing();
-
-  await revalidateProject(project.id, slug);
 }
 
 export async function leaveProject(formData: FormData) {

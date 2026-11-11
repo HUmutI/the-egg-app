@@ -2,7 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   experimental: {
-    // Project covers are uploaded through a server action (4MB cap in code).
+    // Pictures go browser → Blob directly (components/blob-field.tsx); forms
+    // only carry text and URLs, so this is just headroom.
     serverActions: { bodySizeLimit: "5mb" },
   },
   images: {

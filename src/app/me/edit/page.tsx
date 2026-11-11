@@ -1,10 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { BlobField } from "@/components/blob-field";
 import { SiteHeader } from "@/components/site-header";
+import { SubmitButton } from "@/components/submit-button";
 import { updateProfile } from "./actions";
 
 export default async function EditProfile() {
@@ -16,7 +17,7 @@ export default async function EditProfile() {
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-xl flex-1 px-[clamp(16px,4vw,56px)] py-16">
+      <main className="mx-auto w-full max-w-xl flex-1 px-[clamp(16px,4vw,56px)] py-12 sm:py-16">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
           edit
         </p>
@@ -25,28 +26,13 @@ export default async function EditProfile() {
         </h1>
 
         <form action={updateProfile} className="mt-10 flex flex-col gap-6">
-          <label className="flex flex-col gap-3">
-            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
-              profile picture
-            </span>
-            <div className="flex items-center gap-4">
-              {avatar && (
-                <Image
-                  src={avatar}
-                  alt=""
-                  width={64}
-                  height={64}
-                  className="h-16 w-16 rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink-3 object-cover"
-                />
-              )}
-              <input
-                name="avatar"
-                type="file"
-                accept="image/*"
-                className="text-sm text-ink-2 file:mr-4 file:rounded-full file:border file:border-ink-3 file:bg-cream file:px-4 file:py-2 file:font-sans file:text-xs file:font-semibold file:text-ink"
-              />
-            </div>
-          </label>
+          <BlobField
+            name="avatarUrl"
+            folder="avatars"
+            label={avatar ? "replace profile picture" : "profile picture"}
+            hint="square works best"
+            current={avatar}
+          />
 
           <label className="flex flex-col gap-2">
             <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
@@ -68,17 +54,19 @@ export default async function EditProfile() {
             </span>
             <input
               name="linkedinUrl"
-              type="url"
+              type="text"
+              inputMode="url"
+              autoComplete="url"
               defaultValue={me?.linkedinUrl ?? ""}
               placeholder="https://linkedin.com/in/…"
               className="field"
             />
           </label>
 
-          <div className="mt-4 flex items-center gap-4">
-            <button type="submit" className="btn">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <SubmitButton className="btn" pending="saving…">
               save
-            </button>
+            </SubmitButton>
             <Link href="/me" className="btn btn--ghost">
               cancel
             </Link>

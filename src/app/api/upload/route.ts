@@ -17,7 +17,7 @@ export async function POST(request: Request) {
       onBeforeGenerateToken: async (pathname) => {
         const { userId } = await auth();
         if (!userId) throw new Error("Sign in to upload.");
-        if (!/^(covers|teams)\//.test(pathname)) throw new Error("Bad upload path.");
+        if (!/^(covers|teams|avatars)\//.test(pathname)) throw new Error("Bad upload path.");
         return {
           allowedContentTypes: ["image/*"],
           maximumSizeInBytes: MAX_BYTES,

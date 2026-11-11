@@ -41,9 +41,9 @@ export async function createProject(formData: FormData) {
 
   await ensureUser();
 
-  const title = String(formData.get("title") ?? "").trim();
-  const preview = String(formData.get("preview") ?? "").trim();
-  const description = String(formData.get("description") ?? "").trim();
+  const title = String(formData.get("title") ?? "").trim().slice(0, 60);
+  const preview = String(formData.get("preview") ?? "").trim().slice(0, 120);
+  const description = String(formData.get("description") ?? "").trim().slice(0, 5000);
   const githubUrl = cleanUrl(formData.get("githubUrl"));
   const demoUrl = cleanUrl(formData.get("demoUrl"));
 

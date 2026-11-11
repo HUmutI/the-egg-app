@@ -48,7 +48,7 @@ export async function postUpdate(formData: FormData) {
   const { userId } = await auth.protect();
 
   const slug = String(formData.get("slug") ?? "");
-  const body = String(formData.get("body") ?? "").trim();
+  const body = String(formData.get("body") ?? "").trim().slice(0, 2000);
   if (!body) return;
 
   const project = await loadProject(slug);
@@ -69,9 +69,9 @@ export async function updateProject(formData: FormData) {
     throw new Error("Only the team can edit this project");
   }
 
-  const title = String(formData.get("title") ?? "").trim();
-  const preview = String(formData.get("preview") ?? "").trim();
-  const description = String(formData.get("description") ?? "").trim();
+  const title = String(formData.get("title") ?? "").trim().slice(0, 60);
+  const preview = String(formData.get("preview") ?? "").trim().slice(0, 120);
+  const description = String(formData.get("description") ?? "").trim().slice(0, 5000);
   if (!title || !preview) throw new Error("Title and one-line pitch are required");
 
   const cover = blobUrl(formData.get("coverUrl"));

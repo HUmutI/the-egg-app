@@ -30,6 +30,10 @@ function revalidateAll() {
   revalidatePath("/events/[slug]", "page");
 }
 
+/**
+ * Application settings only. The pitch phase has its own buttons; writing it
+ * here too let a stale admin tab quietly roll a live phase back.
+ */
 export async function updateEvent(formData: FormData) {
   await requireAdmin();
 
@@ -38,14 +42,10 @@ export async function updateEvent(formData: FormData) {
   const applicationMode = String(
     formData.get("applicationMode") ?? "",
   ) as (typeof applicationModeEnum.enumValues)[number];
-  const pitchPhase = String(formData.get("pitchPhase") ?? "") as PitchPhase;
 
-  if (!eventId) return;
+  if (!eventId || !applicationModeEnum.enumValues.includes(applicationMode)) return;
 
-  await db
-    .update(events)
-    .set({ applicationsOpen, applicationMode, pitchPhase })
-    .where(eq(events.id, eventId));
+  await db.update(events).set({ applicationsOpen, applicationMode }).where(eq(events.id, eventId));
 
   revalidateAll();
 }
@@ -104,7 +104,7 @@ export async function setApplicationStatus(formData: FormData) {
     formData.get("status") ?? "",
   ) as (typeof applicationStatusEnum.enumValues)[number];
 
-  if (!eventId || !applicantId) return;
+  if (!eventId || !applicantId || !applicationStatusEnum.enumValues.includes(status)) return;
 
   await db
     .update(eventApplications)

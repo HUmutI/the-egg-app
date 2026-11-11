@@ -2,7 +2,7 @@
 
 import { upload } from "@vercel/blob/client";
 import Image from "next/image";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const MAX_EDGE = 2000;
 const TARGET_BYTES = 2 * 1024 * 1024;
@@ -47,17 +47,33 @@ export function BlobField({
   current,
 }: {
   name: string;
-  folder: "covers" | "teams";
+  folder: "covers" | "teams" | "avatars";
   label: string;
   hint?: string;
   current?: string | null;
 }) {
   const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [state, setState] = useState<{ kind: "idle" | "busy" | "ok" | "bad"; text: string }>({
     kind: "idle",
     text: "",
   });
+
+  // Submitting mid-upload would save the form without the picture; hold the
+  // submit until the upload lands.
+  const busy = state.kind === "busy";
+  useEffect(() => {
+    const form = inputRef.current?.form;
+    if (!form || !busy) return;
+    const hold = (e: SubmitEvent) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setState((s) => ({ ...s, text: "still uploading — give it a second, then send" }));
+    };
+    form.addEventListener("submit", hold, { capture: true });
+    return () => form.removeEventListener("submit", hold, { capture: true });
+  }, [busy]);
 
   const onChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
@@ -100,12 +116,13 @@ export function BlobField({
       </label>
       <input type="hidden" name={name} value={url ?? ""} />
       <input
+        ref={inputRef}
         id={id}
         type="file"
         accept="image/*"
         onChange={onChange}
         disabled={state.kind === "busy"}
-        className="field file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
+        className="field min-w-0 text-sm file:mr-3 file:rounded-full file:border file:border-ink file:bg-cream file:px-3 file:py-1 file:font-mono file:text-xs"
       />
       {state.text && (
         <span className={`text-xs ${state.kind === "bad" ? "text-tomato" : "text-ink-2"}`} aria-live="polite">
@@ -118,7 +135,7 @@ export function BlobField({
           alt=""
           width={320}
           height={200}
-          className="h-28 w-auto rounded-xl border border-ink-3 object-cover"
+          className="h-28 w-auto max-w-full rounded-xl border border-ink-3 object-cover"
         />
       )}
     </div>

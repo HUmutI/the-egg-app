@@ -46,7 +46,7 @@ export async function toggleLike(formData: FormData) {
     db.query.projects.findFirst({ where: eq(projects.slug, projectSlug) }),
     db.query.events.findFirst({ where: eq(events.slug, eventSlug) }),
   ]);
-  if (!project || !event) return;
+  if (!project || !event || project.status !== "APPROVED") return;
   if (event.pitchPhase !== "VOTING") throw new Error("Voting isn't open right now.");
 
   const [attached, member] = await Promise.all([
@@ -71,9 +71,12 @@ export async function toggleLike(formData: FormData) {
       .delete(likes)
       .where(and(eq(likes.projectId, project.id), eq(likes.userId, userId)));
   } else {
-    await db.insert(likes).values({ projectId: project.id, userId });
+    // A double tap that races past the button lock lands here twice; the
+    // primary key keeps it to one heart either way.
+    await db.insert(likes).values({ projectId: project.id, userId }).onConflictDoNothing();
   }
 
   revalidatePath(`/events/${eventSlug}`);
+  revalidatePath("/projects");
   revalidatePath(`/projects/${projectSlug}`);
 }

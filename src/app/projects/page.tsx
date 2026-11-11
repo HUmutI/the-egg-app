@@ -126,6 +126,11 @@ function SubmissionRow({
           </span>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
+          {s.demoVideoUrl && (
+            <Link href={`/projects/${s.slug}`} className="btn btn--xs">
+              ▶ watch demo
+            </Link>
+          )}
           {s.githubUrl && (
             <a href={s.githubUrl} target="_blank" rel="noreferrer" className="btn btn--ghost btn--xs">
               github →

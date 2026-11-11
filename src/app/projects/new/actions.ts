@@ -76,6 +76,7 @@ export async function createProject(formData: FormData) {
 
   const thumbnailUrl = blobUrl(formData.get("coverUrl"));
   const teamPhotoUrl = blobUrl(formData.get("teamPhotoUrl"));
+  const demoVideoUrl = blobUrl(formData.get("demoVideoUrl"));
 
   // Only ids that actually exist in `users`, never the lead twice.
   const wanted = formData
@@ -105,6 +106,7 @@ export async function createProject(formData: FormData) {
       demoUrl,
       thumbnailUrl,
       teamPhotoUrl,
+      demoVideoUrl,
       launchLeadId: userId,
       // The pitchPhase gate above is the moderation step — only open
       // during the submission window — so projects publish immediately.

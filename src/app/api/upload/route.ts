@@ -2,7 +2,9 @@ import { auth } from "@clerk/nextjs/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 
-const MAX_BYTES = 25 * 1024 * 1024;
+const IMAGE_MAX_BYTES = 25 * 1024 * 1024;
+/** Demo videos: a minute of screen recording, even uncompressed 4K from a phone. */
+const VIDEO_MAX_BYTES = 1024 * 1024 * 1024;
 
 /**
  * Token endpoint for direct browser → Vercel Blob uploads, so covers and
@@ -17,10 +19,11 @@ export async function POST(request: Request) {
       onBeforeGenerateToken: async (pathname) => {
         const { userId } = await auth();
         if (!userId) throw new Error("Sign in to upload.");
-        if (!/^(covers|teams|avatars)\//.test(pathname)) throw new Error("Bad upload path.");
+        const video = pathname.startsWith("videos/");
+        if (!video && !/^(covers|teams|avatars)\//.test(pathname)) throw new Error("Bad upload path.");
         return {
-          allowedContentTypes: ["image/*"],
-          maximumSizeInBytes: MAX_BYTES,
+          allowedContentTypes: video ? ["video/*"] : ["image/*"],
+          maximumSizeInBytes: video ? VIDEO_MAX_BYTES : IMAGE_MAX_BYTES,
           addRandomSuffix: true,
           tokenPayload: userId,
         };

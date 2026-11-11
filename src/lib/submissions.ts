@@ -13,6 +13,7 @@ export interface Submission {
   demoUrl: string | null;
   thumbnailUrl: string | null;
   teamPhotoUrl: string | null;
+  demoVideoUrl: string | null;
   status: string;
   createdAt: Date;
   hearts: number;
@@ -63,6 +64,7 @@ export async function loadSubmissionsByEvent(
         demoUrl: p.demoUrl,
         thumbnailUrl: p.thumbnailUrl,
         teamPhotoUrl: p.teamPhotoUrl,
+        demoVideoUrl: p.demoVideoUrl,
         status: p.status,
         createdAt: p.createdAt,
         hearts: hearts.get(p.id) ?? 0,

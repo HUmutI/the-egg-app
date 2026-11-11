@@ -4,6 +4,7 @@ import { getCurrentEvent } from "@/lib/events";
 import { listPeople } from "@/lib/people";
 import { ensureUser } from "@/lib/users";
 import { FormDraft } from "@/components/form-draft";
+import { VideoField } from "@/components/video-field";
 import { BlobField } from "@/components/blob-field";
 import { SiteHeader } from "@/components/site-header";
 import { SubmitButton } from "@/components/submit-button";
@@ -137,6 +138,12 @@ export default async function NewProject() {
           </p>
 
           <BlobField name="coverUrl" folder="covers" label="cover" hint="screenshot or photo, uploads right away" />
+
+          <VideoField
+            name="demoVideoUrl"
+            label="demo video"
+            hint="a ~1 min screen recording of the thing working, any size"
+          />
 
           <BlobField name="teamPhotoUrl" folder="teams" label="team photo" hint="optional" />
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { VideoField } from "@/components/video-field";
 import { BlobField } from "@/components/blob-field";
 import { SiteHeader } from "@/components/site-header";
 import { SubmitButton } from "@/components/submit-button";
@@ -79,6 +80,13 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
             label={project.thumbnailUrl ? "replace cover" : "cover"}
             hint="screenshot or photo, uploads right away"
             current={project.thumbnailUrl}
+          />
+
+          <VideoField
+            name="demoVideoUrl"
+            label={project.demoVideoUrl ? "replace demo video" : "demo video"}
+            hint="a ~1 min screen recording of the thing working, any size"
+            current={project.demoVideoUrl}
           />
 
           <BlobField

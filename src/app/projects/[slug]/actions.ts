@@ -81,6 +81,7 @@ export async function updateProject(formData: FormData) {
 
   const cover = blobUrl(formData.get("coverUrl"));
   const teamPhoto = blobUrl(formData.get("teamPhotoUrl"));
+  const video = blobUrl(formData.get("demoVideoUrl"));
 
   await db
     .update(projects)
@@ -92,6 +93,7 @@ export async function updateProject(formData: FormData) {
       demoUrl: cleanUrl(formData.get("demoUrl")),
       ...(cover ? { thumbnailUrl: cover, thumbnailPrompt: null } : {}),
       ...(teamPhoto ? { teamPhotoUrl: teamPhoto } : {}),
+      ...(video ? { demoVideoUrl: video } : {}),
       updatedAt: new Date(),
     })
     .where(eq(projects.id, project.id));

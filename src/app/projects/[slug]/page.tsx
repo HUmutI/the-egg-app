@@ -121,6 +121,16 @@ export default async function ProjectPage({
         </h1>
         <p className="mt-4 text-lg text-ink-2">{project.preview}</p>
 
+        {project.demoVideoUrl && (
+          <video
+            src={project.demoVideoUrl}
+            controls
+            playsInline
+            preload="metadata"
+            className="mt-6 aspect-video w-full rounded-2xl border border-ink bg-ink object-contain"
+          />
+        )}
+
         {project.description && (
           <p className="mt-6 whitespace-pre-wrap text-ink-2">
             {project.description}

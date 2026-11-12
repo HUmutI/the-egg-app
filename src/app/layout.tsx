@@ -10,7 +10,13 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://app.the-egg.club"),
   title: "The Egg — app",
   description,
-  icons: { icon: "/favicon.svg" },
+  icons: {
+    icon: [
+      { url: "/icon-egg.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "32x32" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
   openGraph: {
     type: "website",
     siteName: "The Egg",

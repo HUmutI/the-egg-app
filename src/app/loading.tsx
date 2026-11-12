@@ -2,7 +2,7 @@ export default function Loading() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-butter">
       <img
-        src="/favicon.svg"
+        src="/icon-egg.svg"
         alt=""
         width={40}
         height={40}

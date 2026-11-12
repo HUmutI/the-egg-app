@@ -14,18 +14,21 @@ export async function ensureUser(): Promise<string | null> {
   const user = await currentUser();
   if (!user) return null;
 
+  const realName = `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim();
   const name =
-    `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() ||
+    realName ||
     user.username ||
     user.emailAddresses[0]?.emailAddress.split("@")[0] ||
     "egg";
 
+  // The fallback only seeds a brand-new row; it never overwrites a name
+  // someone already set in /me/edit.
   await db
     .insert(users)
     .values({ id: userId, name, username: user.username, avatarUrl: user.imageUrl })
     .onConflictDoUpdate({
       target: users.id,
-      set: { name, username: user.username, avatarUrl: user.imageUrl },
+      set: { ...(realName ? { name: realName } : {}), username: user.username, avatarUrl: user.imageUrl },
     });
 
   return userId;

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -11,7 +11,10 @@ import { updateProfile } from "./actions";
 export default async function EditProfile() {
   const { userId } = await auth.protect();
 
-  const me = await db.query.users.findFirst({ where: eq(users.id, userId) });
+  const [me, clerkUser] = await Promise.all([
+    db.query.users.findFirst({ where: eq(users.id, userId) }),
+    currentUser(),
+  ]);
   const avatar = me?.customAvatarUrl ?? me?.avatarUrl;
 
   return (
@@ -33,6 +36,34 @@ export default async function EditProfile() {
             hint="square works best"
             current={avatar}
           />
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-mono text-xs uppercase tracking-wide text-ink-2">
+              your name <span className="normal-case tracking-normal">(how teammates see you on projects)</span>
+            </legend>
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+              <input
+                name="firstName"
+                required
+                maxLength={60}
+                autoComplete="given-name"
+                defaultValue={clerkUser?.firstName ?? ""}
+                placeholder="first name"
+                aria-label="first name"
+                className="field min-w-0"
+              />
+              <input
+                name="lastName"
+                required
+                maxLength={60}
+                autoComplete="family-name"
+                defaultValue={clerkUser?.lastName ?? ""}
+                placeholder="last name"
+                aria-label="last name"
+                className="field min-w-0"
+              />
+            </div>
+          </fieldset>
 
           <label className="flex flex-col gap-2">
             <span className="font-mono text-xs uppercase tracking-wide text-ink-2">

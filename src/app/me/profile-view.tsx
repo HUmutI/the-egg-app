@@ -91,7 +91,11 @@ export function ProfileView({ data }: { data: ProfileData }) {
   const stage = eggStage(hackCount);
   const firstName = me.name.split(" ")[0] || "builder";
 
+  // Email sign-ups arrive named after their inbox ("bilbeyzeynep01").
+  const handleOnly = !/\s/.test(me.name.trim());
+
   const checklist = [
+    { done: !handleOnly, label: "add your full name", href: "/me/edit" },
     { done: !!me.bio, label: "write a bio", href: "/me/edit" },
     { done: !!me.linkedinUrl, label: "add your LinkedIn", href: "/me/edit" },
     { done: nextEvent ? !!nextEvent.myStatus : true, label: nextEvent ? `apply to ${nextEvent.title}` : "", href: nextEvent ? `/events/${nextEvent.slug}` : "/" },
@@ -146,6 +150,14 @@ export function ProfileView({ data }: { data: ProfileData }) {
                   <h1 className="font-display text-[clamp(28px,4vw,40px)] font-medium leading-[1.02]">
                     <WordReveal>{me.name}</WordReveal>
                   </h1>
+                  {handleOnly && (
+                    <Link
+                      href="/me/edit"
+                      className="mt-2 inline-block max-w-full break-words rounded-full border border-ink bg-yolk px-3 py-1 font-mono text-xs"
+                    >
+                      teams show you as &ldquo;{me.name}&rdquo; — add your real name →
+                    </Link>
+                  )}
                   <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-ink-2">
                     {me.username && <span>@{me.username}</span>}
                     {me.createdAt && (

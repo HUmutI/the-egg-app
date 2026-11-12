@@ -15,14 +15,15 @@ export async function POST(req: NextRequest) {
 
   if (evt.type === "user.created" || evt.type === "user.updated") {
     const { id, first_name, last_name, username, image_url } = evt.data;
-    const name = `${first_name ?? ""} ${last_name ?? ""}`.trim() || "egg";
+    const realName = `${first_name ?? ""} ${last_name ?? ""}`.trim();
 
+    // Never overwrite a name someone set in the app with a fallback.
     await db
       .insert(users)
-      .values({ id, name, username, avatarUrl: image_url })
+      .values({ id, name: realName || username || "egg", username, avatarUrl: image_url })
       .onConflictDoUpdate({
         target: users.id,
-        set: { name, username, avatarUrl: image_url },
+        set: { ...(realName ? { name: realName } : {}), username, avatarUrl: image_url },
       });
   }
 

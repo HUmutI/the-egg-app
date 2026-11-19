@@ -82,12 +82,14 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
             current={project.thumbnailUrl}
           />
 
-          <VideoField
-            name="demoVideoUrl"
-            label={project.demoVideoUrl ? "replace demo video" : "demo video"}
-            hint="a ~1 min screen recording of the thing working, any size"
-            current={project.demoVideoUrl}
-          />
+          <div id="demo" className="scroll-mt-24">
+            <VideoField
+              name="demoVideoUrl"
+              label={project.demoVideoUrl ? "replace demo video" : "demo video"}
+              hint="a ~1 min screen recording of the thing working, any size"
+              current={project.demoVideoUrl}
+            />
+          </div>
 
           <BlobField
             name="teamPhotoUrl"

@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Chip } from "@/components/project-card";
 import { HandEgg, EGG_FILL_CYCLE } from "@/components/hand-egg";
 import { TeamAvatars } from "@/components/team-avatars";
-import { getCurrentEvent } from "@/lib/events";
+import { getCurrentEvent, submissionsOpen as canSubmit } from "@/lib/events";
 import { loadSubmissionsByEvent, type Submission } from "@/lib/submissions";
 import type React from "react";
 
@@ -170,7 +170,7 @@ export default async function ProjectsIndex() {
 
   const total = groups.reduce((n, g) => n + g.submissions.length, 0);
   const nonEmpty = groups.filter((g) => g.submissions.length > 0 || g.event.id === current?.id);
-  const submissionsOpen = current?.pitchPhase === "SUBMISSIONS_OPEN";
+  const submissionsOpen = canSubmit(current?.pitchPhase);
 
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">

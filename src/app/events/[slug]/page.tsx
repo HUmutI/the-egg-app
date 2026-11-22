@@ -66,7 +66,7 @@ const SUBMIT_LABEL: Record<string, string> = {
   NOT_STARTED: "submissions open on the day",
   SUBMISSIONS_OPEN: "submit your project →",
   SUBMISSIONS_CLOSED: "submissions closed",
-  VOTING: "submissions closed",
+  VOTING: "submit your project →",
   RESULTS: "submissions closed",
 };
 
@@ -186,7 +186,7 @@ export default async function EventPage({
         </Reveal>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          {event.pitchPhase === "SUBMISSIONS_OPEN" ? (
+          {(event.pitchPhase === "SUBMISSIONS_OPEN" || event.pitchPhase === "VOTING") ? (
             <Link href="/projects/new" className="btn">
               {SUBMIT_LABEL[event.pitchPhase]}
             </Link>
@@ -293,7 +293,7 @@ export default async function EventPage({
         {tab === "projects" && (
           <section className="mt-10">
             {eventProjects.length === 0 ? (
-              event.pitchPhase === "SUBMISSIONS_OPEN" ? (
+              (event.pitchPhase === "SUBMISSIONS_OPEN" || event.pitchPhase === "VOTING") ? (
                 <EmptyState
                   note="be first"
                   title={<>Nothing&rsquo;s been submitted yet.</>}

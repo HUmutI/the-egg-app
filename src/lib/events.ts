@@ -6,6 +6,11 @@ import { events } from "@/db/schema";
 // event stays "current" for a day after it starts to give them room.
 const LIVE_FOR_MS = 24 * 60 * 60 * 1000;
 
+/** Late teams can still submit while the room votes. */
+export function submissionsOpen(phase: string | undefined | null) {
+  return phase === "SUBMISSIONS_OPEN" || phase === "VOTING";
+}
+
 /**
  * The Sunday people should be looking at right now: today's if one is on,
  * otherwise the next one coming up, otherwise the most recent one.

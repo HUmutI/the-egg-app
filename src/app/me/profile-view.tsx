@@ -353,12 +353,12 @@ export function ProfileView({ data }: { data: ProfileData }) {
             seed={5}
             title="Nothing in the carton yet."
             body={
-              nextEvent?.pitchPhase === "SUBMISSIONS_OPEN"
+              (nextEvent?.pitchPhase === "SUBMISSIONS_OPEN" || nextEvent?.pitchPhase === "VOTING")
                 ? "Submissions are open right now. A title and one line is enough to start."
                 : "Submissions open on the day, near the end. Show up, build, then put it here."
             }
             action={
-              nextEvent?.pitchPhase === "SUBMISSIONS_OPEN" ? (
+              (nextEvent?.pitchPhase === "SUBMISSIONS_OPEN" || nextEvent?.pitchPhase === "VOTING") ? (
                 <Link href="/projects/new" className="btn">
                   submit a project →
                 </Link>

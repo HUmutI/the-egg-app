@@ -80,7 +80,7 @@ function SubmissionRow({
   const photo = s.thumbnailUrl ?? s.teamPhotoUrl;
   return (
     <li
-      className={`egg-card relative grid grid-cols-[88px_minmax(0,1fr)] gap-3 rounded-[var(--radius-egg)] border bg-cream p-4 ${crowned ? "border-ink" : "border-ink-3"} sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-6 sm:p-5`}
+      className={`egg-card group relative grid cursor-pointer grid-cols-[88px_minmax(0,1fr)] gap-3 rounded-[var(--radius-egg)] border bg-cream p-4 ${crowned ? "border-ink" : "border-ink-3"} sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-6 sm:p-5`}
       style={{ ["--tilt" as string]: index % 2 === 0 ? "-0.6deg" : "0.6deg" }}
     >
       {crowned && (
@@ -111,10 +111,11 @@ function SubmissionRow({
           {showRank && (
             <span className="font-display text-xl font-light italic leading-none text-pink-deep">{index + 1}</span>
           )}
-          <Link href={`/projects/${s.slug}`} className="min-w-0 font-display text-lg font-medium leading-tight [overflow-wrap:anywhere] hover:underline sm:text-xl">
+          {/* Stretched over the whole card: anywhere on it opens the project. */}
+          <Link href={`/projects/${s.slug}`} className="min-w-0 font-display text-lg font-medium leading-tight [overflow-wrap:anywhere] group-hover:underline after:absolute after:inset-0 after:rounded-[var(--radius-egg)] after:content-[''] sm:text-xl">
             {s.title}
           </Link>
-          <span className="ml-auto">{heart}</span>
+          <span className="relative z-10 ml-auto">{heart}</span>
         </div>
         <p className="mt-1.5 text-sm text-ink-2 [overflow-wrap:anywhere] sm:text-[15px]">{s.preview}</p>
         <div className="mt-3 flex min-w-0 items-start gap-2">
@@ -125,7 +126,7 @@ function SubmissionRow({
             {s.team.map((m) => m.name).join(", ")}
           </span>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="relative z-10 mt-3 flex w-fit max-w-full flex-wrap gap-2">
           {s.demoVideoUrl && (
             <Link href={`/projects/${s.slug}`} className="btn btn--xs">
               ▶ watch demo

@@ -137,9 +137,9 @@ export default async function ProjectPage({
             className="mt-6 flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-ink bg-cream px-6 text-center transition-colors hover:bg-yolk/30"
           >
             <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-ink bg-yolk text-xl">▶</span>
-            <span className="font-display text-[clamp(20px,3vw,28px)] font-medium">Add a one-minute demo</span>
+            <span className="font-display text-[clamp(20px,3vw,28px)] font-medium">Add a short demo</span>
             <span className="max-w-sm text-sm text-ink-2">
-              A screen recording of {project.title} working. Any size, straight from your phone or laptop.
+              About a minute of {project.title} working (2–3 is fine). Any size, straight from your phone or laptop.
             </span>
             <span className="hand rotate-[-4deg] text-xl">only your team sees this →</span>
           </Link>

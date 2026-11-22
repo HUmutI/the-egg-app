@@ -3,8 +3,8 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 
 const IMAGE_MAX_BYTES = 25 * 1024 * 1024;
-/** Demo videos: a minute of screen recording, even uncompressed 4K from a phone. */
-const VIDEO_MAX_BYTES = 1024 * 1024 * 1024;
+/** Demo videos: about a minute (up to ~3) of screen recording, even 4K from a phone. */
+const VIDEO_MAX_BYTES = 2 * 1024 * 1024 * 1024;
 
 /**
  * Token endpoint for direct browser → Vercel Blob uploads, so covers and

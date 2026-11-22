@@ -4,10 +4,10 @@ import { upload } from "@vercel/blob/client";
 import { useEffect, useId, useRef, useState } from "react";
 
 /** Keep in step with VIDEO_MAX_BYTES in src/app/api/upload/route.ts. */
-const HARD_LIMIT = 1024 * 1024 * 1024;
+const HARD_LIMIT = 2 * 1024 * 1024 * 1024;
 
 /**
- * The demo video: a one-minute screen recording, uploaded straight from the
+ * The demo video: about a minute of screen recording (2–3 is fine), uploaded straight from the
  * browser to Vercel Blob in parallel chunks (multipart), with progress. Only
  * the resulting URL goes through the form, so size isn't bound by any
  * request-body limit.
@@ -55,7 +55,7 @@ export function VideoField({
       return;
     }
     if (file.size > HARD_LIMIT) {
-      setState({ kind: "bad", text: "Over 1GB — trim it to about a minute and try again." });
+      setState({ kind: "bad", text: "Over 2GB — trim it to a few minutes or export at 1080p and try again." });
       input.value = "";
       return;
     }

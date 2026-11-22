@@ -86,7 +86,7 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
             <VideoField
               name="demoVideoUrl"
               label={project.demoVideoUrl ? "replace demo video" : "demo video"}
-              hint="a ~1 min screen recording of the thing working, any size"
+              hint="about a minute of the thing working; 2–3 min is fine too, any size"
               current={project.demoVideoUrl}
             />
           </div>

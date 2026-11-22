@@ -3,6 +3,7 @@
 import { SiteHeader } from "@/components/site-header";
 
 export default function Error({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
@@ -20,6 +21,10 @@ export default function Error({
         </h1>
         <p className="mt-4 max-w-sm text-ink-2">
           Something went wrong on our end, not yours.
+        </p>
+        {/* What actually broke, so a screenshot of this page is enough to fix it. */}
+        <p className="mt-3 max-w-md break-words font-mono text-xs text-ink-2">
+          {error.digest ? `ref ${error.digest}` : error.message}
         </p>
         <button onClick={() => reset()} className="btn mt-8">
           try again

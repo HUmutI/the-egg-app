@@ -142,7 +142,7 @@ export default async function NewProject() {
           <VideoField
             name="demoVideoUrl"
             label="demo video"
-            hint="about a minute of the thing working; 2–3 min is fine too, any size"
+            hint="optional · about a minute of the thing working, 2–3 min is fine too"
           />
 
           <BlobField name="teamPhotoUrl" folder="teams" label="team photo" hint="optional" />

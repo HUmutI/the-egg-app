@@ -168,12 +168,19 @@ export default async function ProjectPage({
             </Link>
           )}
           {canManage && project.status !== "DELISTED" && (
-            <form action={delistProject}>
-              <input type="hidden" name="slug" value={slug} />
-              <button type="submit" className="btn btn--ghost btn--sm btn--tomato">
-                delist
-              </button>
-            </form>
+            <details className="group">
+              <summary className="btn btn--ghost btn--sm btn--tomato cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                <span className="group-open:hidden">delist…</span>
+                <span className="hidden group-open:inline">keep it</span>
+              </summary>
+              <form action={delistProject} className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-tomato bg-cream p-3">
+                <input type="hidden" name="slug" value={slug} />
+                <span className="text-sm text-ink-2">Hide {project.title} from everyone but the team?</span>
+                <button type="submit" className="btn btn--sm btn--tomato">
+                  yes, delist
+                </button>
+              </form>
+            </details>
           )}
         </div>
 

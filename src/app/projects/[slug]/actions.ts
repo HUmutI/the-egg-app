@@ -132,7 +132,7 @@ export async function leaveProject(formData: FormData) {
   const slug = String(formData.get("slug") ?? "");
   const project = await loadProject(slug);
   if (!project) return;
-  if (project.launchLeadId === userId) throw new Error("The lead can't leave — delist the project instead");
+  if (project.launchLeadId === userId) throw new Error("The lead can't leave — ask an admin to take the project down");
 
   await db
     .delete(projectParticipants)
@@ -184,8 +184,9 @@ export async function delistProject(formData: FormData) {
   const slug = String(formData.get("slug") ?? "");
   const project = await loadProject(slug);
   if (!project) return;
-  if (project.launchLeadId !== userId && !isAdmin(userId)) {
-    throw new Error("Only the launch lead can delist this project");
+  // Admin-only for now: a stray tap by a lead hid a live submission.
+  if (!isAdmin(userId)) {
+    throw new Error("Only an admin can delist a project");
   }
 
   await db.update(projects).set({ status: "DELISTED" }).where(eq(projects.id, project.id));

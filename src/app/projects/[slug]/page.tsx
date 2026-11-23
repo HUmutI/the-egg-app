@@ -167,7 +167,7 @@ export default async function ProjectPage({
               edit project &amp; team
             </Link>
           )}
-          {canManage && project.status !== "DELISTED" && (
+          {admin && project.status !== "DELISTED" && (
             <details className="group">
               <summary className="btn btn--ghost btn--sm btn--tomato cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                 <span className="group-open:hidden">delist…</span>

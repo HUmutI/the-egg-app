@@ -110,7 +110,7 @@ export async function createProject(formData: FormData) {
       launchLeadId: userId,
       // The pitchPhase gate above is the moderation step — only open
       // during the submission window — so projects publish immediately.
-      // The launch lead can self-delist from the project page if needed.
+      // An admin can delist from the project page if needed.
       status: "APPROVED",
     })
     .returning();

@@ -13,7 +13,7 @@ import { Chip } from "@/components/project-card";
 import { HandEgg, EGG_FILL_CYCLE } from "@/components/hand-egg";
 import { TeamAvatars } from "@/components/team-avatars";
 import { getCurrentEvent, submissionsOpen as canSubmit } from "@/lib/events";
-import { loadSubmissionsByEvent, type Submission } from "@/lib/submissions";
+import { loadSubmissionsByEvent, type EventRow, type Submission } from "@/lib/submissions";
 import type React from "react";
 
 export const revalidate = 30;
@@ -151,26 +151,95 @@ function SubmissionRow({
   );
 }
 
-export default async function ProjectsIndex() {
+function SundayCard({
+  event,
+  submissions,
+  index,
+}: {
+  event: EventRow;
+  submissions: Submission[];
+  index: number;
+}) {
+  const hearts = submissions.reduce((n, s) => n + s.hearts, 0);
+  const top = event.pitchPhase === "RESULTS" && submissions[0]?.hearts > 0 ? submissions[0] : null;
+  const photos = submissions.map((s) => s.thumbnailUrl ?? s.teamPhotoUrl).filter((u): u is string => !!u).slice(0, 4);
+  const fill = EGG_FILL_CYCLE[index % EGG_FILL_CYCLE.length];
+  return (
+    <li
+      className="egg-card group relative flex flex-col gap-4 rounded-[var(--radius-egg)] border border-ink bg-cream p-5 sm:p-6"
+      style={{ ["--tilt" as string]: index % 2 === 0 ? "-0.6deg" : "0.6deg" }}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <Chip tone="ghost">Nº {String(event.number).padStart(3, "0")}</Chip>
+        {event.pitchPhase === "VOTING" && <Chip tone="tomato">voting now</Chip>}
+        {event.pitchPhase === "SUBMISSIONS_OPEN" && <Chip tone="mint">submissions open</Chip>}
+        {event.pitchPhase === "RESULTS" && <Chip tone="yolk">results</Chip>}
+      </div>
+      <div>
+        {/* Stretched over the whole card: anywhere on it opens that Sunday. */}
+        <Link
+          href={`/projects?sunday=${event.slug}`}
+          className="font-display text-2xl font-medium leading-tight group-hover:underline after:absolute after:inset-0 after:rounded-[var(--radius-egg)] after:content-[''] sm:text-3xl"
+        >
+          {event.title}
+        </Link>
+        <p className="mt-2 font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
+          {sundayDate(event.startsAt)} · {submissions.length} project{submissions.length === 1 ? "" : "s"}
+          {hearts > 0 && <> · ♥ {hearts}</>}
+        </p>
+      </div>
+      <div className="flex items-center">
+        {photos.length > 0 ? (
+          photos.map((u, i) => (
+            <Image
+              key={u}
+              src={u}
+              alt=""
+              width={160}
+              height={107}
+              className="aspect-[3/2] w-[24%] rounded-lg border border-ink-3 bg-butter object-cover shadow-sm [&:not(:first-child)]:-ml-[4%]"
+              style={{ rotate: `${i % 2 === 0 ? -2 : 2}deg` }}
+            />
+          ))
+        ) : (
+          <HandEgg seed={21 + index * 5} fill={fill} size={44} shape={{ lean: -4 }} />
+        )}
+      </div>
+      {top && (
+        <p className="text-sm text-ink-2">
+          <span className="hand mr-1 text-lg text-pink-deep">the room&rsquo;s favourite:</span>
+          <span className="font-medium text-ink">{top.title}</span> · ♥ {top.hearts}
+        </p>
+      )}
+      <span className="mt-auto font-mono text-xs uppercase tracking-[0.15em] text-ink">see the projects →</span>
+    </li>
+  );
+}
+
+export default async function ProjectsIndex({ searchParams }: PageProps<"/projects">) {
+  const sp = await searchParams;
+  const pick = typeof sp.sunday === "string" ? sp.sunday : null;
   const [groups, current, { userId }] = await Promise.all([
     loadSubmissionsByEvent({ publicOnly: true }),
     getCurrentEvent(),
     auth(),
   ]);
 
-  const allIds = groups.flatMap((g) => g.submissions.map((s) => s.id));
+  const total = groups.reduce((n, g) => n + g.submissions.length, 0);
+  const submissionsOpen = canSubmit(current?.pitchPhase);
+  // The Sundays worth opening: any with projects, and today's while it takes them.
+  const sundays = groups.filter((g) => g.submissions.length > 0 || (g.event.id === current?.id && submissionsOpen));
+  const selected = pick ? (sundays.find((g) => g.event.slug === pick) ?? null) : null;
+
+  const ids = selected ? selected.submissions.map((s) => s.id) : [];
   const myLikes = new Set<string>();
-  if (userId && allIds.length > 0) {
+  if (userId && ids.length > 0) {
     const mine = await db
       .select({ projectId: likes.projectId })
       .from(likes)
-      .where(and(eq(likes.userId, userId), inArray(likes.projectId, allIds)));
+      .where(and(eq(likes.userId, userId), inArray(likes.projectId, ids)));
     for (const l of mine) myLikes.add(l.projectId);
   }
-
-  const total = groups.reduce((n, g) => n + g.submissions.length, 0);
-  const nonEmpty = groups.filter((g) => g.submissions.length > 0 || g.event.id === current?.id);
-  const submissionsOpen = canSubmit(current?.pitchPhase);
 
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
@@ -202,7 +271,7 @@ export default async function ProjectsIndex() {
           </div>
         </div>
 
-        {total === 0 ? (
+        {sundays.length === 0 ? (
           <div className="mt-10">
             <EmptyState
               note="this could be you"
@@ -227,56 +296,99 @@ export default async function ProjectsIndex() {
               }
             />
           </div>
+        ) : !selected ? (
+          <section className="mt-12 border-t border-ink pt-4">
+            <p className="font-display text-lg italic text-ink-2">Pick a Sunday.</p>
+            <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+              {sundays.map((g, i) => (
+                <SundayCard key={g.event.id} event={g.event} submissions={g.submissions} index={i} />
+              ))}
+            </ul>
+          </section>
         ) : (
-          <div className="mt-12 space-y-16">
-            {nonEmpty.map(({ event, submissions }) => {
-              const ranked = event.pitchPhase === "VOTING" || event.pitchPhase === "RESULTS";
-              return (
-                <section key={event.id}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-ink pt-4">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <Link href={`/events/${event.slug}`} className="font-display text-2xl font-medium hover:underline">
-                        {event.title}
-                      </Link>
-                      <Chip tone="ghost">Nº {String(event.number).padStart(3, "0")}</Chip>
-                      {event.pitchPhase === "VOTING" && <Chip tone="tomato">voting now</Chip>}
-                      {event.pitchPhase === "SUBMISSIONS_OPEN" && <Chip tone="mint">submissions open</Chip>}
-                    </div>
-                    <p className="font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
-                      {sundayDate(event.startsAt)} · {submissions.length} project{submissions.length === 1 ? "" : "s"}
-                    </p>
-                  </div>
-                  {submissions.length === 0 ? (
-                    <p className="mt-6 font-display text-lg italic text-ink-2">Nothing submitted yet for this Sunday.</p>
-                  ) : (
-                    <ol className="mt-6 space-y-4">
-                      {submissions.map((s, i) => (
-                        <SubmissionRow
-                          key={s.id}
-                          s={s}
-                          index={i}
-                          showRank={ranked}
-                          crowned={event.pitchPhase === "RESULTS" && i === 0 && s.hearts > 0}
-                          heart={
-                            <Heart
-                              s={s}
-                              eventSlug={event.slug}
-                              voting={event.pitchPhase === "VOTING"}
-                              userId={userId ?? null}
-                              liked={myLikes.has(s.id)}
-                              mine={!!userId && s.team.some((m) => m.id === userId)}
-                            />
-                          }
-                        />
-                      ))}
-                    </ol>
-                  )}
-                </section>
-              );
-            })}
-          </div>
+          <SundayProjects
+            event={selected.event}
+            submissions={selected.submissions}
+            others={sundays.map((g) => g.event)}
+            userId={userId ?? null}
+            myLikes={myLikes}
+          />
         )}
       </main>
     </div>
+  );
+}
+
+function SundayProjects({
+  event,
+  submissions,
+  others,
+  userId,
+  myLikes,
+}: {
+  event: EventRow;
+  submissions: Submission[];
+  others: EventRow[];
+  userId: string | null;
+  myLikes: Set<string>;
+}) {
+  const ranked = event.pitchPhase === "VOTING" || event.pitchPhase === "RESULTS";
+  return (
+    <section className="mt-12">
+      <nav aria-label="Sundays" className="flex flex-wrap items-center gap-2">
+        <Link href="/projects" className="btn btn--ghost btn--xs">
+          ← every Sunday
+        </Link>
+        {others.map((e) => (
+          <Link
+            key={e.id}
+            href={`/projects?sunday=${e.slug}`}
+            aria-current={e.id === event.id ? "page" : undefined}
+            className={`rounded-full border px-3 py-1 font-mono text-xs uppercase tracking-[0.12em] ${
+              e.id === event.id ? "border-ink bg-ink text-cream" : "border-ink-3 text-ink-2 hover:border-ink hover:text-ink"
+            }`}
+          >
+            Nº {String(e.number).padStart(3, "0")}
+          </Link>
+        ))}
+      </nav>
+      <div className="mt-6 flex flex-wrap items-baseline justify-between gap-3 border-t border-ink pt-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={`/events/${event.slug}`} className="font-display text-2xl font-medium hover:underline">
+            {event.title}
+          </Link>
+          {event.pitchPhase === "VOTING" && <Chip tone="tomato">voting now</Chip>}
+          {event.pitchPhase === "SUBMISSIONS_OPEN" && <Chip tone="mint">submissions open</Chip>}
+        </div>
+        <p className="font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
+          {sundayDate(event.startsAt)} · {submissions.length} project{submissions.length === 1 ? "" : "s"}
+        </p>
+      </div>
+      {submissions.length === 0 ? (
+        <p className="mt-6 font-display text-lg italic text-ink-2">Nothing submitted yet for this Sunday.</p>
+      ) : (
+        <ol className="mt-6 space-y-4">
+          {submissions.map((s, i) => (
+            <SubmissionRow
+              key={s.id}
+              s={s}
+              index={i}
+              showRank={ranked}
+              crowned={event.pitchPhase === "RESULTS" && i === 0 && s.hearts > 0}
+              heart={
+                <Heart
+                  s={s}
+                  eventSlug={event.slug}
+                  voting={event.pitchPhase === "VOTING"}
+                  userId={userId}
+                  liked={myLikes.has(s.id)}
+                  mine={!!userId && s.team.some((m) => m.id === userId)}
+                />
+              }
+            />
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }

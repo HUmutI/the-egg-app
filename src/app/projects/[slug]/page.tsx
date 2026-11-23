@@ -112,7 +112,7 @@ export default async function ProjectPage({
             </Link>
           )}
           <Chip tone={hearts > 0 ? "yolk" : "ghost"}>♥ {hearts}</Chip>
-          <Link href="/projects" className="ml-auto font-mono text-xs uppercase tracking-[0.15em] text-ink-2 hover:text-ink">
+          <Link href={event ? `/projects?sunday=${event.slug}` : "/projects"} className="ml-auto font-mono text-xs uppercase tracking-[0.15em] text-ink-2 hover:text-ink">
             all submissions →
           </Link>
         </div>

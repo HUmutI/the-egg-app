@@ -110,14 +110,16 @@ export function ProfileView({ data }: { data: ProfileData }) {
       ? { chip: <Chip tone="yolk">shipped ✓</Chip>, cta: null }
       : nextEvent.myStatus
         ? { chip: <Chip tone={STATUS_TONE[nextEvent.myStatus]}>{STATUS_LABEL[nextEvent.myStatus]}</Chip>, cta: null }
-        : {
-            chip: null,
-            cta: (
-              <a href={APPLY_URL} target="_blank" rel="noopener" className="btn btn--sm">
-                apply on luma ↗
-              </a>
-            ),
-          }
+        : nextEvent.applicationsOpen
+          ? {
+              chip: null,
+              cta: (
+                <a href={APPLY_URL} target="_blank" rel="noopener" className="btn btn--sm">
+                  apply on luma ↗
+                </a>
+              ),
+            }
+          : { chip: <Chip tone="ghost">applications open soon</Chip>, cta: null }
     : null;
 
   return (
@@ -399,11 +401,13 @@ export function ProfileView({ data }: { data: ProfileData }) {
             title={<>You haven&rsquo;t applied to a Sunday yet.</>}
             body={
               nextEvent
-                ? `${nextEvent.title} is taking applications on Luma. We read every one.`
+                ? nextEvent.applicationsOpen
+                  ? `${nextEvent.title} is taking applications on Luma. We read every one.`
+                  : `${nextEvent.title} is next. Applications open soon.`
                 : "No Sunday is scheduled yet."
             }
             action={
-              nextEvent && (
+              nextEvent?.applicationsOpen && (
                 <a href={APPLY_URL} target="_blank" rel="noopener" className="btn btn--sm">
                   apply on luma ↗
                 </a>

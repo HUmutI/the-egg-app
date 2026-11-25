@@ -11,6 +11,8 @@ import { WordReveal } from "@/components/word-reveal";
 import { EmptyState } from "@/components/empty-state";
 import { ProjectCard, Chip } from "@/components/project-card";
 import { HandEgg } from "@/components/hand-egg";
+import { EggDiffusion } from "@/components/egg-diffusion";
+import { EVENT_THEMES } from "@/lib/themes";
 import { TeamAvatars } from "@/components/team-avatars";
 import { HeartButton } from "@/components/heart-button";
 import { SignInButton } from "@clerk/nextjs";
@@ -90,6 +92,7 @@ export default async function EventPage({
     where: eq(events.slug, slug),
   });
   if (!event) notFound();
+  const theme = EVENT_THEMES[event.slug];
 
   const { userId } = await auth();
   if (userId) await ensureUser();
@@ -184,6 +187,37 @@ export default async function EventPage({
             <p className="mt-5 max-w-xl text-lg text-ink-2">{event.description}</p>
           )}
         </Reveal>
+
+        {theme && (
+          <section
+            aria-label="this Sunday's theme"
+            className="mt-8 grid grid-cols-1 items-center gap-8 sm:grid-cols-[1fr_minmax(0,340px)] sm:gap-10"
+          >
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">this Sunday&apos;s theme</p>
+              <p className="mt-2 font-display text-[clamp(32px,5.4vw,48px)] font-medium italic leading-[1.02]">
+                {theme.name}
+              </p>
+              <p className="mt-4 max-w-md text-ink-2">{theme.blurb}</p>
+              {theme.sponsor && (
+                <p className="mt-5 font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
+                  sponsored by{" "}
+                  <a
+                    href={theme.sponsor.url}
+                    target="_blank"
+                    rel="noopener"
+                    className="font-semibold normal-case tracking-normal text-ink underline decoration-yolk decoration-2 underline-offset-4 hover:decoration-ink"
+                  >
+                    {theme.sponsor.name}
+                  </a>
+                </p>
+              )}
+            </div>
+            <div className="flex justify-center sm:justify-end">
+              <EggDiffusion />
+            </div>
+          </section>
+        )}
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
           {(event.pitchPhase === "SUBMISSIONS_OPEN" || event.pitchPhase === "VOTING") ? (

@@ -294,8 +294,9 @@ export async function toggleIdeaVote(ideaId: string, userId: string): Promise<Re
     return ok;
   }
 
-  // The cap is checked by the same statement that writes the vote, so two
-  // taps on two ideas at once can't both slip under it.
+  // The cap is checked by the statement that writes the vote, and again after
+  // it: two taps on two ideas at once can each see room under the cap (read
+  // committed), so whichever finds the total over it takes its own vote back.
   const written = await db.execute(sql`
     insert into idea_votes (idea_id, user_id)
     select ${ideaId}::uuid, ${userId}::text
@@ -307,7 +308,17 @@ export async function toggleIdeaVote(ideaId: string, userId: string): Promise<Re
     on conflict do nothing
     returning idea_id
   `);
-  if (written.rows.length > 0) return ok;
+  if (written.rows.length > 0) {
+    const counted = await db.execute(sql`
+      select count(*)::int as n from idea_votes v
+      join ideas i on i.id = v.idea_id
+      where v.user_id = ${userId}::text and i.event_id = ${row.event.id}::uuid and i.hidden = false
+    `);
+    const n = Number((counted.rows[0] as { n: number } | undefined)?.n ?? 0);
+    if (n <= row.event.ideaVotesEach) return ok;
+    await db.delete(ideaVotes).where(and(eq(ideaVotes.ideaId, ideaId), eq(ideaVotes.userId, userId)));
+    return no("You've used all your votes. Take one back to move it.");
+  }
 
   // Nothing written: either the same vote landed twice, or the votes are spent.
   const again = await db.query.ideaVotes.findFirst({

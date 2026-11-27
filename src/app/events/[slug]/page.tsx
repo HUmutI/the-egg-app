@@ -176,9 +176,12 @@ export default async function EventPage({
         ? "apply"
         : "apply for a spot";
 
+  // A Sunday that's been and gone without a round (#001, #002) has no ideas
+  // tab: "it opens when the doors do" would be wrong there.
+  const noRound = event.ideaPhase === "NOT_STARTED" && ideaCount === 0 && event.pitchPhase !== "NOT_STARTED";
   const tabs = [
     { key: "info", label: "info" },
-    { key: "ideas", label: "ideas", count: ideaCount },
+    ...(noRound ? [] : [{ key: "ideas", label: "ideas", count: ideaCount }]),
     { key: "projects", label: "projects", count: eventProjects.length },
     { key: "pitch", label: "pitch" },
   ];

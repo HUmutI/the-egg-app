@@ -73,6 +73,7 @@ export interface ProfileData {
     startsAt: Date;
     location: string | null;
     applicationsOpen: boolean;
+    applyUrl: string | null;
     pitchPhase: string;
     myStatus: string | null;
     shipped: boolean;
@@ -302,6 +303,7 @@ export async function loadProfile(userId: string): Promise<ProfileData> {
           startsAt: nextEvent.startsAt,
           location: nextEvent.location,
           applicationsOpen: nextEvent.applicationsOpen,
+          applyUrl: nextEvent.applyUrl,
           pitchPhase: nextEvent.pitchPhase,
           myStatus: myNext,
           shipped: shippedEventIds.has(nextEvent.id),

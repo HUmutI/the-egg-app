@@ -24,6 +24,7 @@ async function requireAdmin() {
 
 function revalidateAll() {
   revalidatePath("/admin");
+  revalidatePath("/admin/events/[slug]", "page");
   revalidatePath("/");
   revalidatePath("/projects");
   revalidatePath("/projects/new");

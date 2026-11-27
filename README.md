@@ -2,7 +2,8 @@
 
 The product side of [the-egg.club](https://the-egg.club) — live at
 [app.the-egg.club](https://app.the-egg.club). This is where egg-club
-builders submit projects, log the build, and vote on demo day.
+builders pitch ideas and form teams in the morning, submit projects, log
+the build, and vote on demo day.
 `the-egg.club` is the marketing site (separate repo, `HUmutI/the-egg`);
 this app is a separate Next.js deploy.
 
@@ -39,11 +40,55 @@ npm run db:studio    # browse the DB
 npm run db:seed      # seed "The Egg — #001"
 ```
 
+The idea round and the editable event details came with a one-off script
+instead (`scripts/idea-round.sql`): additive, safe to run twice, and it has
+to run before the code that reads the new columns is deployed.
+
+```bash
+npm run db:idea-round
+```
+
+## The idea round
+
+The morning of a Sunday, which used to run in a shared doc and a sheet:
+everyone puts ideas up, the room votes, the top few become the day's teams
+and people sit down at one. It lives on the event page's **ideas** tab and
+is stepped by hand from the admin page, like the pitch phase:
+
+| phase (`events.ideaPhase`) | what the room can do |
+| --- | --- |
+| `NOT_STARTED` | read; nothing is open |
+| `COLLECTING` | put up to three ideas up, change or take down their own |
+| `VOTING` | `ideaVotesEach` votes each (default 3), one per idea, never their own; counts stay hidden |
+| `TEAMS` | the top `ideaPicks` (default 6) are through, with their votes; join one team, move, leave |
+| `LOCKED` | teams are final; only an admin can move people |
+
+Opening `TEAMS` for the first time picks the top ideas by votes (a draw goes
+to the idea that went up first; the admin page flags a draw at the cut) and
+seats each owner at their own. After that the picks stay as the hosts left
+them: put one through or take one out by hand, or re-pick from the votes.
+`events.teamCap` limits a team's size (empty: no limit). From the first idea
+until submissions open, a bare `/events/<slug>` link lands on the ideas tab,
+and the tab re-reads itself every 15 s while the round is moving. A team
+carries into `/projects/new`: its name and its members are filled in.
+
+The rules are in `src/lib/ideas.ts` (every function takes the user id, so
+they can be run without a session); the tables are `ideas`, `idea_votes` and
+`idea_members` (one row per person per Sunday, which is what makes it one
+team each).
+
 ## Admin
 
 `/admin` lets an admin flip an event's `applicationsOpen` /
-`applicationMode` / `pitchPhase`, and approve/reject pending event
-applications. Gated by the `ADMIN_USER_IDS` env var — a comma-separated
+`applicationMode` / `pitchPhase` / `ideaPhase`, and approve/reject pending
+event applications. Each Sunday has its own page, `/admin/events/<slug>`:
+its details (title, tagline, description, date and hours, location,
+capacity), the Luma page its Apply buttons go to (`events.applyUrl`, also
+sent to the-egg.club in `/api/next-event`; empty falls back to
+`src/lib/apply.ts`), its theme and sponsor (empty falls back to
+`src/lib/themes.ts`), the idea round (phase, votes each, ideas through, team
+size, the ranked list with hide / put through / take out) and the teams
+(seat or unseat anyone, and who took part but has no team yet). Gated by the `ADMIN_USER_IDS` env var — a comma-separated
 list of Clerk user ids. A signed-in non-admin visiting `/admin` sees
 their own id to copy in.
 

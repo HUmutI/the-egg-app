@@ -114,7 +114,7 @@ export function ProfileView({ data }: { data: ProfileData }) {
           ? {
               chip: null,
               cta: (
-                <a href={APPLY_URL} target="_blank" rel="noopener" className="btn btn--sm">
+                <a href={nextEvent.applyUrl ?? APPLY_URL} target="_blank" rel="noopener" className="btn btn--sm">
                   apply on luma ↗
                 </a>
               ),
@@ -408,7 +408,7 @@ export function ProfileView({ data }: { data: ProfileData }) {
             }
             action={
               nextEvent?.applicationsOpen && (
-                <a href={APPLY_URL} target="_blank" rel="noopener" className="btn btn--sm">
+                <a href={nextEvent.applyUrl ?? APPLY_URL} target="_blank" rel="noopener" className="btn btn--sm">
                   apply on luma ↗
                 </a>
               )

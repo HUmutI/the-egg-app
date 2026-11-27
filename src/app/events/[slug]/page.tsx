@@ -12,7 +12,9 @@ import { EmptyState } from "@/components/empty-state";
 import { ProjectCard, Chip } from "@/components/project-card";
 import { HandEgg } from "@/components/hand-egg";
 import { EggDiffusion } from "@/components/egg-diffusion";
-import { EVENT_THEMES } from "@/lib/themes";
+import { themeOf } from "@/lib/themes";
+import { IdeaRound } from "@/components/idea-round";
+import { countIdeas, loadIdeaRound } from "@/lib/ideas";
 import { TeamAvatars } from "@/components/team-avatars";
 import { HeartButton } from "@/components/heart-button";
 import { SignInButton } from "@clerk/nextjs";
@@ -72,8 +74,15 @@ const SUBMIT_LABEL: Record<string, string> = {
   RESULTS: "submissions closed",
 };
 
+const IDEA_CTA: Record<string, string> = {
+  COLLECTING: "put an idea up →",
+  VOTING: "vote on the ideas →",
+  TEAMS: "pick your team →",
+  LOCKED: "today's teams →",
+};
+
 const DAY = [
-  { time: "10:30", title: "Doors & ideas", body: "Coffee, hellos. Ideas go in the shared doc, owners explain theirs, teams form." },
+  { time: "10:30", title: "Doors & ideas", body: "Coffee, hellos. Ideas go up here, owners explain theirs, the room votes and the top few become teams." },
   { time: "12:00", title: "Build", body: "Heads down. Build it, break it, build it again." },
   { time: "16:30", title: "Pizza", body: "Non-negotiable. The second, better idea shows up here." },
   { time: "17:30", title: "Hatch", body: "Hacking stops. Three to four minutes per team, everybody claps. Then the vote." },
@@ -86,16 +95,31 @@ export default async function EventPage({
 }: PageProps<"/events/[slug]">) {
   const { slug } = await params;
   const sp = await searchParams;
-  const tab = sp.tab === "projects" || sp.tab === "pitch" ? sp.tab : "info";
 
   const event = await db.query.events.findFirst({
     where: eq(events.slug, slug),
   });
   if (!event) notFound();
-  const theme = EVENT_THEMES[event.slug];
+  const theme = themeOf(event);
+  const applyUrl = event.applyUrl ?? APPLY_URL;
+
+  // From the first idea until submissions open, a bare link to the Sunday
+  // lands on the idea round: first the thing everyone came to do, then (once
+  // teams are locked) who is building what. It must not change under someone
+  // watching the page when the hosts lock the teams.
+  const ideasLive = event.pitchPhase === "NOT_STARTED" && event.ideaPhase !== "NOT_STARTED";
+  const tab =
+    sp.tab === "info" || sp.tab === "ideas" || sp.tab === "projects" || sp.tab === "pitch"
+      ? sp.tab
+      : ideasLive
+        ? "ideas"
+        : "info";
 
   const { userId } = await auth();
   if (userId) await ensureUser();
+
+  const ideaRound = tab === "ideas" ? await loadIdeaRound(event, userId) : null;
+  const ideaCount = ideaRound ? ideaRound.ideas.length : await countIdeas(event.id);
 
   const attached = await db
     .select({ project: projects })
@@ -152,8 +176,12 @@ export default async function EventPage({
         ? "apply"
         : "apply for a spot";
 
+  // A Sunday that's been and gone without a round (#001, #002) has no ideas
+  // tab: "it opens when the doors do" would be wrong there.
+  const noRound = event.ideaPhase === "NOT_STARTED" && ideaCount === 0 && event.pitchPhase !== "NOT_STARTED";
   const tabs = [
     { key: "info", label: "info" },
+    ...(noRound ? [] : [{ key: "ideas", label: "ideas", count: ideaCount }]),
     { key: "projects", label: "projects", count: eventProjects.length },
     { key: "pitch", label: "pitch" },
   ];
@@ -213,14 +241,26 @@ export default async function EventPage({
                 </p>
               )}
             </div>
-            <div className="flex justify-center sm:justify-end">
-              <EggDiffusion />
-            </div>
+            {theme.art === "diffusion" ? (
+              <div className="flex justify-center sm:justify-end">
+                <EggDiffusion />
+              </div>
+            ) : (
+              // a plain egg beside the words; on a phone it would only push the tabs down
+              <div className="hidden justify-end sm:flex">
+                <HandEgg seed={event.number * 7 + 3} fill="yolk" size={120} shape={{ lean: 6 }} idle />
+              </div>
+            )}
           </section>
         )}
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          {(event.pitchPhase === "SUBMISSIONS_OPEN" || event.pitchPhase === "VOTING") ? (
+          {ideasLive && tab !== "ideas" && (
+            <Link href={`/events/${slug}?tab=ideas`} className={`btn ${event.ideaPhase === "LOCKED" ? "btn--ghost" : ""}`}>
+              {IDEA_CTA[event.ideaPhase]}
+            </Link>
+          )}
+          {ideasLive && event.ideaPhase !== "LOCKED" ? null : (event.pitchPhase === "SUBMISSIONS_OPEN" || event.pitchPhase === "VOTING") ? (
             <Link href="/projects/new" className="btn">
               {SUBMIT_LABEL[event.pitchPhase]}
             </Link>
@@ -229,7 +269,7 @@ export default async function EventPage({
           )}
           {!myApplication && event.pitchPhase === "NOT_STARTED" &&
             (event.applicationsOpen ? (
-              <a href={APPLY_URL} target="_blank" rel="noopener" className="btn btn--ghost">
+              <a href={applyUrl} target="_blank" rel="noopener" className="btn btn--ghost">
                 apply on luma ↗
               </a>
             ) : (
@@ -253,7 +293,7 @@ export default async function EventPage({
           {tabs.map((t) => (
             <Link
               key={t.key}
-              href={t.key === "info" ? `/events/${slug}` : `/events/${slug}?tab=${t.key}`}
+              href={`/events/${slug}?tab=${t.key}`}
               aria-current={t.key === tab ? "page" : undefined}
               scroll={false}
               className={`tab flex items-center gap-1.5 ${t.key === tab ? "is-active" : ""}`}
@@ -293,8 +333,9 @@ export default async function EventPage({
               <div>
                 <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">how it works</p>
                 <p className="mt-1.5 text-ink-2">
-                  Build in a team, submit the project here before pitches, log the build as you go.
-                  After the pitches the room votes with hearts.
+                  Ideas go up in the morning and the room votes; the top few become teams. Build in one,
+                  submit the project here before pitches, log the build as you go. After the pitches the
+                  room votes with hearts.
                 </p>
               </div>
             </div>
@@ -326,6 +367,8 @@ export default async function EventPage({
             </div>
           </section>
         )}
+
+        {tab === "ideas" && ideaRound && <IdeaRound event={event} round={ideaRound} userId={userId} />}
 
         {tab === "projects" && (
           <section className="mt-10">

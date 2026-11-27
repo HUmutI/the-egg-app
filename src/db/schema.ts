@@ -1,6 +1,7 @@
 import { relations } from "drizzle-orm";
 import {
   boolean,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -41,6 +42,18 @@ export const pitchPhaseEnum = pgEnum("pitch_phase", [
   "RESULTS",
 ]);
 
+/**
+ * The morning round: ideas go up, the room votes, the top few become the
+ * day's teams. Stepped through by hand from /admin, like the pitch phase.
+ */
+export const ideaPhaseEnum = pgEnum("idea_phase", [
+  "NOT_STARTED",
+  "COLLECTING",
+  "VOTING",
+  "TEAMS",
+  "LOCKED",
+]);
+
 /** A Sunday gathering — "The Egg — #001" is the first row here. */
 export const events = pgTable("events", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -58,6 +71,20 @@ export const events = pgTable("events", {
     .notNull(),
   applicationsOpen: boolean("applications_open").default(true).notNull(),
   pitchPhase: pitchPhaseEnum("pitch_phase").default("NOT_STARTED").notNull(),
+  // This Sunday's Luma page. Empty falls back to lib/apply.ts.
+  applyUrl: text("apply_url"),
+  // The theme block on the event page. Empty falls back to lib/themes.ts.
+  themeName: text("theme_name"),
+  themeBlurb: text("theme_blurb"),
+  sponsorName: text("sponsor_name"),
+  sponsorUrl: text("sponsor_url"),
+  ideaPhase: ideaPhaseEnum("idea_phase").default("NOT_STARTED").notNull(),
+  // Votes each builder can spread over other people's ideas.
+  ideaVotesEach: integer("idea_votes_each").default(3).notNull(),
+  // How many ideas go through to become teams.
+  ideaPicks: integer("idea_picks").default(6).notNull(),
+  // Most people on one team; null is no limit.
+  teamCap: integer("team_cap"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -197,6 +224,62 @@ export const likes = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [primaryKey({ columns: [t.projectId, t.userId] })],
+);
+
+/** An idea pitched in the morning round of one Sunday. */
+export const ideas = pgTable(
+  "ideas",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    pitch: text("pitch").notNull(),
+    // Who the owner is looking for: "a designer, someone who knows ESP32".
+    needs: text("needs"),
+    // Through to the build: set when voting closes, adjustable by an admin.
+    selected: boolean("selected").default(false).notNull(),
+    // Admin-only: out of the list and the count (a duplicate, a joke).
+    hidden: boolean("hidden").default(false).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("ideas_event_idx").on(t.eventId)],
+);
+
+export const ideaVotes = pgTable(
+  "idea_votes",
+  {
+    ideaId: uuid("idea_id")
+      .notNull()
+      .references(() => ideas.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ideaId, t.userId] })],
+);
+
+/** Who builds what: one team per person per Sunday (the primary key). */
+export const ideaMembers = pgTable(
+  "idea_members",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ideaId: uuid("idea_id")
+      .notNull()
+      .references(() => ideas.id, { onDelete: "cascade" }),
+    joinedAt: timestamp("joined_at").defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.userId] }), index("idea_members_idea_idx").on(t.ideaId)],
 );
 
 export const usersRelations = relations(users, ({ many }) => ({

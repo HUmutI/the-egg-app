@@ -4,9 +4,10 @@ import { eq } from "drizzle-orm";
 import { SiteHeader } from "@/components/site-header";
 import { TeamAvatars } from "@/components/team-avatars";
 import { db } from "@/db";
-import { applicationModeEnum, eventApplications, pitchPhaseEnum, users } from "@/db/schema";
+import { applicationModeEnum, eventApplications, ideaPhaseEnum, pitchPhaseEnum, users } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
 import { createEvent, setApplicationStatus, setPitchPhase, setProjectStatus, updateEvent } from "./actions";
+import { setIdeaRoundPhase } from "./events/[slug]/actions";
 import { loadSubmissionsByEvent } from "@/lib/submissions";
 import { loadRoster } from "@/lib/roster";
 import { STAGES } from "@/components/egg-stages";
@@ -19,6 +20,14 @@ const PHASE_LABEL: Record<string, string> = {
   SUBMISSIONS_CLOSED: "close submissions",
   VOTING: "open voting",
   RESULTS: "show results",
+};
+
+const IDEA_PHASE_LABEL: Record<string, string> = {
+  NOT_STARTED: "not started",
+  COLLECTING: "open ideas",
+  VOTING: "open voting",
+  TEAMS: "pick & form teams",
+  LOCKED: "lock teams",
 };
 
 function istanbul(d: Date) {
@@ -105,13 +114,37 @@ export default async function AdminPage() {
                     {submissions.length === 1 ? "" : "s"}
                   </p>
                 </div>
-                <Link href={`/events/${e.slug}?tab=projects`} className="btn btn--ghost btn--xs">
-                  view →
-                </Link>
+                <div className="flex flex-wrap gap-2">
+                  <Link href={`/admin/events/${e.slug}`} className="btn btn--xs">
+                    edit · ideas · teams →
+                  </Link>
+                  <Link href={`/events/${e.slug}?tab=projects`} className="btn btn--ghost btn--xs">
+                    view →
+                  </Link>
+                </div>
               </div>
 
               <div className="mt-5">
-                <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-ink-2">pitch phase</p>
+                <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-ink-2">idea round (morning)</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {ideaPhaseEnum.enumValues.map((v) => (
+                    <form key={v} action={setIdeaRoundPhase}>
+                      <input type="hidden" name="eventId" value={e.id} />
+                      <input type="hidden" name="ideaPhase" value={v} />
+                      <button
+                        type="submit"
+                        className={`btn btn--xs ${e.ideaPhase === v ? "" : "btn--ghost"}`}
+                        disabled={e.ideaPhase === v}
+                      >
+                        {IDEA_PHASE_LABEL[v]}
+                      </button>
+                    </form>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-ink-2">pitch phase (evening)</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {pitchPhaseEnum.enumValues.map((v) => (
                     <form key={v} action={setPitchPhase}>
@@ -241,7 +274,7 @@ export default async function AdminPage() {
               <button type="submit" className="btn btn--sm">
                 create event →
               </button>
-              <span className="font-mono text-[11px] text-ink-2">10:30 → 18:30 Istanbul, applications off, phase “building”</span>
+              <span className="font-mono text-[11px] text-ink-2">10:30 → 18:30 Istanbul, applications off, phase “building”. The rest (Luma link, theme, times) is on its edit page.</span>
             </div>
           </form>
         </section>

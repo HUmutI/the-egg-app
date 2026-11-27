@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { getCurrentEvent, submissionsOpen } from "@/lib/events";
+import { getMyIdeaTeam } from "@/lib/ideas";
 import { listPeople } from "@/lib/people";
 import { ensureUser } from "@/lib/users";
 import { FormDraft } from "@/components/form-draft";
@@ -47,7 +48,10 @@ export default async function NewProject() {
     );
   }
 
-  const people = (await listPeople()).filter((p) => p.id !== userId);
+  // The team from the morning's idea round is where the form starts: its
+  // name, and everyone sitting at it already ticked.
+  const [everyone, ideaTeam] = await Promise.all([listPeople(), getMyIdeaTeam(event.id, userId)]);
+  const people = everyone.filter((p) => p.id !== userId);
 
   return (
     <div className="flex min-h-screen flex-col bg-butter text-ink">
@@ -61,6 +65,7 @@ export default async function NewProject() {
         </h1>
         <p className="mt-4 max-w-md text-ink-2">
           One submission per team. Whoever fills this in becomes the lead; teammates can also join from the project page afterwards.
+          {ideaTeam && " Your team from this morning is filled in below; change whatever moved since."}
         </p>
 
         <FormDraft formId="new-project" storageKey={`new-project:${event.id}`} />
@@ -73,6 +78,7 @@ export default async function NewProject() {
               name="title"
               required
               maxLength={60}
+              defaultValue={ideaTeam?.title.slice(0, 60)}
               placeholder="Egg Tracker 3000"
               className="field"
             />
@@ -154,7 +160,7 @@ export default async function NewProject() {
                 Nobody else has an account yet. Teammates can join from the project page once they sign up.
               </p>
             ) : (
-              <TeamPicker people={people} />
+              <TeamPicker people={people} checked={ideaTeam?.memberIds} />
             )}
           </fieldset>
 

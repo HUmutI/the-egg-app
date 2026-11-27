@@ -16,6 +16,8 @@ export async function GET() {
           location: event.location,
           startsAt: event.startsAt.toISOString(),
           applicationsOpen: event.applicationsOpen,
+          // This Sunday's Luma page, when the admin page has one for it.
+          applyUrl: event.applyUrl,
           url: `https://app.the-egg.club/events/${event.slug}`,
         }
       : null,

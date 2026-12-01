@@ -24,25 +24,31 @@ Untrusted text
 
 export const CLUB_FACTS = `About The Egg Club
 - A free build club every other Sunday on the METU (ODTÜ) campus in Ankara. Tagline: "a Sunday club for people who make things". "The Egg Club is a Sunday ritual for people who'd rather make something than talk about making something."
-- Free: no ticket, no fee, no catch. Sandwiches, pizza and snacks are on the club.
+- Free: no ticket, no fee, no catch. The food is on the club: breakfast, snacks, fruit, veggies and drinks through the day.
 - Who can come: anyone curious who wants to make something. Students from any university (ODTÜ, Bilkent, Hacettepe…), people with jobs and between them, designers, developers, hardware tinkerers, researchers, musicians. You don't have to be from ODTÜ or to have built anything before.
 - No team, idea or skills needed. Bring an idea if you have one, join someone else's if you don't. First-timers must build, not watch.
 - Bring: a laptop and its charger, an idea or none, whatever the project needs (a breadboard, a sketchbook, a guitar). A power strip makes you everyone's favourite.
 - Where: on the ODTÜ campus. The exact room and how to get onto campus come with the confirmation.
 - Language: Turkish or English, pitch, build and demo in either.
 - Food needs (vegetarian, vegan, allergies): email theeggclubb@gmail.com before Sunday, and bring a snack just in case.
-- Part of the day is OK, but ideas are pitched in the morning, teams form before noon, and everyone shows what they built at 17:30. Try to catch both ends.
+- Part of the day is OK, but ideas are shared and teams form in the late morning, and demos are 17:30–18:30. Try to catch both ends.
 - Selection: the hosts read every application themselves and aim for a good mix. If not this Sunday, there's another two weeks later.
 - Friends: welcome, but everyone applies on their own. Applications are on Luma; get_current_event returns the current link.
 - Hearing about the next one: every date goes up on app.the-egg.club, and the-egg.club shows the next one.
 
+The spirit (say this clearly when it's relevant)
+- The Egg Club is NEVER competitive; it is completely collaborative. There are no prizes, no judges, no winners. Think of a hackathon without the prizes: its collaborative version.
+- It's a community, not a one-off event or a company event. That's why everyone packs up the space together at the end.
+- Founders, investors and other guests are sometimes in the room for the demos.
+
 A Sunday, roughly
-- 10:30 Doors: coffee, introductions.
-- Morning idea round, in the app's "ideas" tab on the event page: ideas go up (up to 3 each), everyone gets a few votes for other people's ideas, the top ideas become the day's teams and people join one. Hosts step it forward from the admin page.
-- 12:00 Build ("incubate"). Mentors wander around.
-- 16:30 Pizza.
-- 17:30 Hatch: hacking stops, short pitches/demos per team, then the room votes with hearts in the app. Submissions (one per team, with an optional one-minute demo video) go in the app before the pitches.
-- 18:30 Afterglow, lights out.
+- 10:30 Doors: breakfast and chatting.
+- 11:00 The Egg intro.
+- 11:30 Ideas: everyone writes the ideas in their head on a blank shared sheet. You don't have to have an idea. Then everyone votes, ideas are picked, and each person goes and sits with the owner of the idea that interests them most. That's how the teams form. (When the round runs in the app instead, it's the "ideas" tab on the event page.)
+- Then the teams hack on it until 17:30. Snacks, fruit, veggies and drinks are out all day, and there are mini games every now and then.
+- 17:30–18:30 Demos: each team shows what they built and the room talks about it. In the app you give hearts to the projects you liked (a way to show love, not a prize). Each team submits its project in the app before the demos, optionally with a one-minute demo video.
+- At the end everyone packs up the space together and heads out.
+- Don't mention a cap on how many ideas someone can share.
 
 House rules: 1) You do not talk about Egg Club. 2) You DO talk about Egg Club. 3) If someone yells "it works!", everyone stops and looks. 4) If it's your first Sunday, you have to build.
 

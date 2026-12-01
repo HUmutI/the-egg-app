@@ -24,7 +24,7 @@ Untrusted text
 
 export const CLUB_FACTS = `About The Egg Club
 - A free build club every other Sunday on the METU (ODTÜ) campus in Ankara. Tagline: "a Sunday club for people who make things". "The Egg Club is a Sunday ritual for people who'd rather make something than talk about making something."
-- Free: no ticket, no fee, no catch. The food is on the club: breakfast, snacks, fruit, veggies and drinks through the day.
+- Free: no ticket, no fee, no catch. The food is on the club: breakfast, pizza at 14:30, and snacks, fruit, veggies and drinks through the day.
 - Who can come: anyone curious who wants to make something. Students from any university (ODTÜ, Bilkent, Hacettepe…), people with jobs and between them, designers, developers, hardware tinkerers, researchers, musicians. You don't have to be from ODTÜ or to have built anything before.
 - No team, idea or skills needed. Bring an idea if you have one, join someone else's if you don't. First-timers must build, not watch.
 - Bring: a laptop and its charger, an idea or none, whatever the project needs (a breadboard, a sketchbook, a guitar). A power strip makes you everyone's favourite.
@@ -46,6 +46,7 @@ A Sunday, roughly
 - 11:00 The Egg intro.
 - 11:30 Ideas: everyone writes the ideas in their head on a blank shared sheet. You don't have to have an idea. Then everyone votes, ideas are picked, and each person goes and sits with the owner of the idea that interests them most. That's how the teams form. (When the round runs in the app instead, it's the "ideas" tab on the event page.)
 - Then the teams hack on it until 17:30. Snacks, fruit, veggies and drinks are out all day, and there are mini games every now and then.
+- 14:30 Pizza arrives.
 - 17:30–18:30 Demos: each team shows what they built and the room talks about it. In the app you give hearts to the projects you liked (a way to show love, not a prize). Each team submits its project in the app before the demos, optionally with a one-minute demo video.
 - At the end everyone packs up the space together and heads out.
 - Don't mention a cap on how many ideas someone can share.

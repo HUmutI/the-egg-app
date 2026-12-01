@@ -1,8 +1,10 @@
 import { relations } from "drizzle-orm";
 import {
+  bigserial,
   boolean,
   index,
   integer,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -280,6 +282,29 @@ export const ideaMembers = pgTable(
     joinedAt: timestamp("joined_at").defaultNow().notNull(),
   },
   (t) => [primaryKey({ columns: [t.eventId, t.userId] }), index("idea_members_idea_idx").on(t.ideaId)],
+);
+
+/**
+ * What every Claude call cost: one row per question to the agent, so the
+ * monthly budget and the per-visitor limits can be counted (lib/agent/budget.ts).
+ */
+export const aiSpend = pgTable(
+  "ai_spend",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    route: text("route").notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").default(0).notNull(),
+    outputTokens: integer("output_tokens").default(0).notNull(),
+    cacheReadTokens: integer("cache_read_tokens").default(0).notNull(),
+    cacheWriteTokens: integer("cache_write_tokens").default(0).notNull(),
+    usd: numeric("usd", { precision: 12, scale: 6 }).default("0").notNull(),
+    // Signed-in asker, or a salted hash of the address of one who isn't.
+    userId: text("user_id"),
+    ipHash: text("ip_hash"),
+  },
+  (t) => [index("ai_spend_created_idx").on(t.createdAt), index("ai_spend_ip_idx").on(t.ipHash, t.createdAt)],
 );
 
 export const usersRelations = relations(users, ({ many }) => ({

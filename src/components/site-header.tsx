@@ -56,6 +56,13 @@ export function SiteHeader() {
         >
           projects
         </Link>
+        {/* the agent shows up in the nav once it has a key (lib/agent) */}
+        {process.env.ANTHROPIC_API_KEY && <Link
+          href="/ask"
+          className="rounded-full px-3 py-2 font-sans text-sm font-medium text-ink-2 transition-colors hover:bg-cream hover:text-ink"
+        >
+          ask
+        </Link>}
         <Suspense fallback={<div className="h-9 w-20 rounded-full bg-ink-3/30" />}>
           <AuthSlot />
         </Suspense>

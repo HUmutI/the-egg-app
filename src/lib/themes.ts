@@ -15,7 +15,7 @@ export const EVENT_THEMES: Record<string, EventTheme> = {
   "the-egg-003": {
     name: "generative media",
     blurb: "Images, video, sound, 3D, and whatever a model can help you make.",
-    sponsor: { name: "Aitopia.ai", url: "https://aitopia.ai" },
+    sponsor: { name: "fal.ai", url: "https://fal.ai" },
     art: "diffusion",
   },
 };

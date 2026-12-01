@@ -80,7 +80,7 @@ async function getCurrentEventTool() {
       date: day(event.startsAt),
       hours: `${time(event.startsAt)}–${event.endsAt ? time(event.endsAt) : "18:30"}`,
       isPast: event.startsAt.getTime() + 24 * 60 * 60 * 1000 < now.getTime(),
-      place: event.location ?? "METU (ODTÜ), Ankara",
+      place: event.location ?? "Ankara (venue to be announced)",
       theme: theme ? { name: theme.name, blurb: theme.blurb, sponsor: theme.sponsor?.name ?? null } : null,
       applicationsOpen: event.applicationsOpen,
       applyUrl: event.applyUrl ?? APPLY_URL,

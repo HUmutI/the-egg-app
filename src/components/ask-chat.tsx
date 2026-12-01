@@ -175,7 +175,7 @@ export function AskChat({ variant = "page", linksAway = false }: { variant?: "pa
           e.preventDefault();
           ask(draft);
         }}
-        className={`flex gap-2 rounded-full border-2 border-ink bg-cream p-1.5 ${panel ? "mx-3 mb-2 shrink-0" : "sticky bottom-4 mt-8 shadow-[4px_5px_0_var(--ink)]"}`}
+        className={`flex gap-2 rounded-full border-2 border-ink bg-cream p-1.5 ${panel ? "mx-3 mb-3 shrink-0" : "sticky bottom-4 mt-8 shadow-[4px_5px_0_var(--ink)]"}`}
       >
         <label htmlFor="ask-input" className="sr-only">
           Your question
@@ -185,7 +185,7 @@ export function AskChat({ variant = "page", linksAway = false }: { variant?: "pa
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           maxLength={1000}
-          placeholder="Ask about the club, a Sunday or a project…"
+          placeholder="Ask the egg anything…"
           className="min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-ink-2"
           autoComplete="off"
         />
@@ -193,9 +193,6 @@ export function AskChat({ variant = "page", linksAway = false }: { variant?: "pa
           {busy ? "…" : "ask"}
         </button>
       </form>
-      <p className={`text-center font-mono text-[11px] text-ink-2 ${panel ? "mb-2 shrink-0 px-3" : "mt-3"}`}>
-        Answers come from the club&apos;s own pages and projects, and can be wrong. Questions are counted, not stored.
-      </p>
     </div>
   );
 }

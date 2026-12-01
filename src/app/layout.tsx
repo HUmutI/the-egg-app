@@ -1,6 +1,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import { InkDefs } from "@/components/ink-defs";
+import { AskLauncher } from "@/components/ask-launcher";
 import "./globals.css";
 
 const description =
@@ -71,6 +72,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         >
           {children}
+          {/* the agent, bottom right, once it has a key (lib/agent) */}
+          {process.env.ANTHROPIC_API_KEY && <AskLauncher />}
         </ClerkProvider>
       </body>
     </html>

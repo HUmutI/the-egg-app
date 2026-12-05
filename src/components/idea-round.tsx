@@ -6,7 +6,6 @@ import { HeartButton } from "@/components/heart-button";
 import { IdeaRowForm } from "@/components/idea-row-form";
 import { IDEA_ROW as ROW } from "@/lib/idea-sheet";
 import { LiveRefresh } from "@/components/live-refresh";
-import { Chip } from "@/components/project-card";
 import { IDEA_LIMITS, rankIdeas, type EventRow, type IdeaRound as Round, type IdeaView } from "@/lib/ideas";
 
 const STEPS = [
@@ -24,7 +23,7 @@ function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-function copy(event: EventRow, round: Round, through: number): { title: string; body: string } {
+function copy(event: EventRow, round: Round): { title: string; body: string } {
   switch (event.ideaPhase) {
     case "COLLECTING":
       return {
@@ -39,8 +38,8 @@ function copy(event: EventRow, round: Round, through: number): { title: string; 
     case "TEAMS":
     case "LOCKED":
       return {
-        title: through === 1 ? "Voting is closed. One idea is through." : `Voting is closed. The top ${through} are today's projects.`,
-        body: "Owners pitch, then find the one you want to build and sit down with them. Teams form in the room; the project gets submitted here before 17:30.",
+        title: "Voting is closed. Here's the order.",
+        body: "Most liked first. Owners pitch, then find the one you want to build and sit down with them. Teams form in the room; the project gets submitted here before 17:30.",
       };
     default:
       return {
@@ -156,9 +155,7 @@ export function IdeaRound({
   // that stay put).
   const byLikes = closed || (voting && sort === "likes");
   const rows = byLikes ? rankIdeas(round.ideas) : round.ideas;
-  const through = closed ? rows.filter((i) => i.selected) : [];
-  const out = closed ? rows.filter((i) => !i.selected) : rows;
-  const head = copy(event, round, through.length);
+  const head = copy(event, round);
   const tab = `/events/${event.slug}?tab=ideas`;
 
   const HEAD = "font-mono text-[11.5px] uppercase tracking-[0.14em] text-ink";
@@ -173,17 +170,16 @@ export function IdeaRound({
     </li>
   );
 
-  function row(idea: IdeaView, n: number, dim = false) {
+  function row(idea: IdeaView, n: number) {
     const mine = idea.author.id === userId;
     if (phase === "COLLECTING" && mine) {
       return <IdeaRowForm key={idea.id} action={saveIdea} eventId={event.id} idea={idea} limits={IDEA_LIMITS} who="you" number={n} />;
     }
     return (
-      <li key={idea.id} className={`${ROW} ${mine ? "bg-yolk/10" : ""} ${dim ? "opacity-60" : ""}`}>
+      <li key={idea.id} className={`${ROW} ${mine ? "bg-yolk/10" : ""}`}>
         <span className="pt-0.5 font-mono text-xs text-ink-2 tabular-nums">{n}</span>
         <Cells idea={idea} mine={mine} />
-        <div className="flex items-center gap-2 self-start sm:justify-self-end">
-          {closed && idea.selected && <Chip tone="yolk">through</Chip>}
+        <div className="self-start sm:justify-self-end">
           <Likes idea={idea} mine={mine} phase={phase} userId={userId} spent={spent} />
         </div>
       </li>
@@ -251,18 +247,7 @@ export function IdeaRound({
         <ol className="divide-y divide-ink-3/70">
           {columns}
 
-          {closed && through.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-ink-2">No idea is through yet. The hosts pick from the likes.</li>
-          )}
-          {through.map((idea, i) => row(idea, i + 1))}
-
-          {closed && out.length > 0 && (
-            <li className={`${ROW} bg-butter !py-1.5`} aria-hidden="true">
-              <span />
-              <span className={`${NOTE} col-span-full sm:col-span-5`}>not this Sunday · {out.length}</span>
-            </li>
-          )}
-          {out.map((idea, i) => row(idea, through.length + i + 1, closed))}
+          {rows.map((idea, i) => row(idea, i + 1))}
 
           {canAdd && <IdeaRowForm action={saveIdea} eventId={event.id} limits={IDEA_LIMITS} who="you" number={null} />}
           {phase === "COLLECTING" && userId && !canAdd && (

@@ -77,11 +77,11 @@ function Cells({ idea, mine }: { idea: IdeaView; mine: boolean }) {
       <span className={`order-2 truncate ${NOTE} sm:order-none sm:pt-1`} title={idea.author.name}>
         {mine ? "you" : idea.author.name}
       </span>
-      <span className="order-1 font-display text-[15px] font-medium leading-snug [overflow-wrap:anywhere] sm:order-none">
+      <span className="order-1 font-display text-[14px] font-medium leading-snug [overflow-wrap:anywhere] sm:order-none">
         {idea.title}
       </span>
-      <span className="order-3 whitespace-pre-line text-[13px] leading-[1.4] text-ink-2 [overflow-wrap:anywhere] sm:order-none sm:text-ink">{idea.pitch}</span>
-      <span className="order-4 whitespace-pre-line text-[13px] leading-[1.4] text-ink-2 [overflow-wrap:anywhere] sm:order-none">
+      <span className="order-3 whitespace-pre-line text-[12.5px] leading-[1.4] text-ink-2 [overflow-wrap:anywhere] sm:order-none sm:text-ink">{idea.pitch}</span>
+      <span className="order-4 whitespace-pre-line text-[12.5px] leading-[1.4] text-ink-2 [overflow-wrap:anywhere] sm:order-none">
         {idea.needs ? (
           <>
             <span className="sm:hidden">notes · </span>
@@ -168,14 +168,15 @@ export function IdeaRound({
   const head = copy(event, round, through.length);
   const tab = `/events/${event.slug}?tab=ideas`;
 
+  const HEAD = "font-mono text-[11.5px] uppercase tracking-[0.14em] text-ink";
   const columns = (
-    <li className={`${ROW} hidden border-b border-ink bg-butter !py-2 sm:grid`} aria-hidden="true">
-      <span className={NOTE}>#</span>
-      <span className={NOTE}>who</span>
-      <span className={NOTE}>project</span>
-      <span className={NOTE}>description</span>
-      <span className={NOTE}>notes</span>
-      <span className={`${NOTE} justify-self-end`}>{phase === "COLLECTING" || phase === "NOT_STARTED" ? "" : "likes"}</span>
+    <li className={`${ROW} hidden border-b border-ink bg-butter !py-2.5 sm:grid`} aria-hidden="true">
+      <span className={HEAD}>#</span>
+      <span className={HEAD}>who</span>
+      <span className={HEAD}>project</span>
+      <span className={HEAD}>description</span>
+      <span className={HEAD}>notes</span>
+      <span className={`${HEAD} justify-self-end`}>{phase === "COLLECTING" || phase === "NOT_STARTED" ? "" : "likes"}</span>
     </li>
   );
 

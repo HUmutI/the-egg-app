@@ -368,7 +368,9 @@ export default async function EventPage({
           </section>
         )}
 
-        {tab === "ideas" && ideaRound && <IdeaRound event={event} round={ideaRound} userId={userId} />}
+        {tab === "ideas" && ideaRound && (
+          <IdeaRound event={event} round={ideaRound} userId={userId} sort={sp.sort === "likes" ? "likes" : "order"} />
+        )}
 
         {tab === "projects" && (
           <section className="mt-10">

@@ -5,10 +5,16 @@ import { revalidatePath } from "next/cache";
 import { addIdea, deleteIdea, joinIdea, leaveIdea, toggleIdeaVote, updateIdea } from "@/lib/ideas";
 import { ensureUser } from "@/lib/users";
 
-/** What an idea form gets back: the reason it didn't go through, and what was typed. */
+/**
+ * What a row of the idea sheet gets back after a save: whether it went in,
+ * why not if it didn't, and what was sent (the row keeps showing it either
+ * way). `at` changes on every save so a new-idea row knows to clear itself.
+ */
 export type IdeaFormState = {
-  error: string;
+  ok: boolean;
+  error: string | null;
   values: { title: string; pitch: string; needs: string };
+  at: number;
 } | null;
 
 /** Signed in, and mirrored into `users` (the idea tables point at it). */
@@ -39,7 +45,7 @@ export async function saveIdea(_prev: IdeaFormState, formData: FormData): Promis
     ? await updateIdea(ideaId, userId, values)
     : await addIdea(String(formData.get("eventId") ?? ""), userId, values);
   done();
-  return result.ok ? null : { error: result.reason, values };
+  return { ok: result.ok, error: result.ok ? null : result.reason, values, at: Date.now() };
 }
 
 // The buttons below only ever show when the move is allowed, so a refusal

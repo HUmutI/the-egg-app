@@ -39,7 +39,7 @@ function copy(event: EventRow, round: Round): { title: string; body: string } {
     case "COLLECTING":
       return {
         title: "Ideas are open.",
-        body: "Got an idea? Add it below. No idea is fine too, you can join someone else's.",
+        body: "Got an idea? Add it below. If not, you can join someone else's.",
       };
     case "VOTING":
       return {

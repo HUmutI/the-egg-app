@@ -35,8 +35,8 @@ const IDEA_PHASES = ideaPhaseEnum.enumValues.filter((v) => v !== "TEAMS");
 
 const IDEA_PHASE_NOTE: Record<string, string> = {
   NOT_STARTED: "Nothing is open. The ideas tab says the round opens with the doors.",
-  COLLECTING: "Anyone signed in can put up to three ideas up, and change or take down their own.",
-  VOTING: "Ideas are frozen. Everyone likes up to three; the counts show live on the public page.",
+  COLLECTING: "Anyone signed in can put up to two ideas up, and change or take down their own.",
+  VOTING: "Everyone likes up to three; the counts show live on the public page. Owners can still edit their rows.",
   TEAMS: "Voting is closed. The top ideas are marked through on the public page.",
   LOCKED: "Voting is closed. The top ideas are marked through on the public page; owners pitch and teams form in the room.",
 };

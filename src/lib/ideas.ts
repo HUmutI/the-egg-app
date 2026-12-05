@@ -22,7 +22,7 @@ export const IDEA_LIMITS = {
   pitch: 700,
   needs: 400,
   /** Ideas one person can put up for one Sunday. */
-  perPerson: 3,
+  perPerson: 2,
 };
 
 export interface IdeaView {

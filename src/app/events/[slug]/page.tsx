@@ -108,12 +108,17 @@ export default async function EventPage({
   // teams are locked) who is building what. It must not change under someone
   // watching the page when the hosts lock the teams.
   const ideasLive = event.pitchPhase === "NOT_STARTED" && event.ideaPhase !== "NOT_STARTED";
+  // The Sunday that hasn't happened yet opens on the sheet too, before the
+  // round starts: that is what the link in the group chat is for. (A Sunday
+  // that's been has a pitch phase past NOT_STARTED.)
   const tab =
     sp.tab === "info" || sp.tab === "ideas" || sp.tab === "projects" || sp.tab === "pitch"
       ? sp.tab
-      : ideasLive
+      : ideasLive || event.pitchPhase === "NOT_STARTED"
         ? "ideas"
         : "info";
+  // On the sheet the page gets out of the way: one line of title, the tabs, the rows.
+  const focus = tab === "ideas";
 
   const { userId } = await auth();
   if (userId) await ensureUser();
@@ -197,7 +202,18 @@ export default async function EventPage({
     <div className="flex min-h-screen flex-col bg-butter text-ink">
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-[clamp(16px,4vw,56px)] py-12 sm:py-16">
+      <main className={`mx-auto w-full max-w-3xl flex-1 px-[clamp(16px,4vw,56px)] ${focus ? "py-8 sm:py-10" : "py-12 sm:py-16"}`}>
+        {focus && (
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <h1 className="font-display text-[clamp(24px,3.4vw,32px)] font-medium leading-none">{event.title}</h1>
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-2">
+              {formatDate(event.startsAt)}
+              {theme ? ` · ${theme.name}` : ""}
+            </p>
+          </div>
+        )}
+        {!focus && (
+        <>
         <Reveal>
           <div className="flex flex-wrap items-center gap-3">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
@@ -255,7 +271,7 @@ export default async function EventPage({
         )}
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          {ideasLive && tab !== "ideas" && (
+          {ideasLive && (
             <Link href={`/events/${slug}?tab=ideas`} className={`btn ${event.ideaPhase === "LOCKED" ? "btn--ghost" : ""}`}>
               {IDEA_CTA[event.ideaPhase]}
             </Link>
@@ -288,8 +304,10 @@ export default async function EventPage({
             </form>
           )}
         </div>
+        </>
+        )}
 
-        <nav aria-label="event sections" className="mt-10 flex gap-6 border-b border-ink-3 font-sans text-sm font-medium sm:mt-14">
+        <nav aria-label="event sections" className={`flex gap-6 border-b border-ink-3 font-sans text-sm font-medium ${focus ? "mt-6" : "mt-10 sm:mt-14"}`}>
           {tabs.map((t) => (
             <Link
               key={t.key}

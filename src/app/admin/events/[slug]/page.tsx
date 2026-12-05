@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { ConfirmButton } from "@/components/confirm-button";
 import { NoticeForm } from "@/components/notice-form";
 import { SiteHeader } from "@/components/site-header";
 import { db } from "@/db";
-import { applicationModeEnum, events, ideaPhaseEnum, pitchPhaseEnum, users } from "@/db/schema";
+import { applicationModeEnum, events, ideaPhaseEnum, pitchPhaseEnum } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
 import { APPLY_URL } from "@/lib/apply";
-import { listUnseated, loadIdeaRound, pickTop, rankIdeas } from "@/lib/ideas";
+import { loadIdeaRound, pickTop, rankIdeas } from "@/lib/ideas";
 import { EVENT_THEMES } from "@/lib/themes";
 import { setPitchPhase, updateEvent } from "../../actions";
 import {
@@ -17,7 +17,6 @@ import {
   repickIdeas,
   saveEvent,
   saveIdeaSettings,
-  seatPerson,
   setIdeaHiddenAction,
   setIdeaRoundPhase,
   setIdeaThrough,
@@ -27,16 +26,19 @@ const IDEA_PHASE_LABEL: Record<string, string> = {
   NOT_STARTED: "not started",
   COLLECTING: "open ideas",
   VOTING: "open voting",
-  TEAMS: "pick & form teams",
-  LOCKED: "lock teams",
+  TEAMS: "close voting",
+  LOCKED: "close voting · results",
 };
+
+/** The round's phases as the buttons show them: teams form in the room, not here. */
+const IDEA_PHASES = ideaPhaseEnum.enumValues.filter((v) => v !== "TEAMS");
 
 const IDEA_PHASE_NOTE: Record<string, string> = {
   NOT_STARTED: "Nothing is open. The ideas tab says the round opens with the doors.",
   COLLECTING: "Anyone signed in can put up to three ideas up, and change or take down their own.",
-  VOTING: "Ideas are frozen. Everyone votes; the counts stay off the public page until teams open.",
-  TEAMS: "The picks below are public, with their votes. People sit down at one team each and can still move.",
-  LOCKED: "Teams are final on the public page. You can still move people from here.",
+  VOTING: "Ideas are frozen. Everyone likes up to three; the counts show live on the public page.",
+  TEAMS: "Voting is closed. The top ideas are marked through on the public page.",
+  LOCKED: "Voting is closed. The top ideas are marked through on the public page; owners pitch and teams form in the room.",
 };
 
 const PITCH_PHASE_LABEL: Record<string, string> = {
@@ -76,11 +78,7 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
   const event = await db.query.events.findFirst({ where: eq(events.slug, slug) });
   if (!event) notFound();
 
-  const [round, unseated, people] = await Promise.all([
-    loadIdeaRound(event, null, { includeHidden: true }),
-    listUnseated(event.id),
-    db.select({ id: users.id, name: users.name, username: users.username }).from(users).orderBy(asc(users.name)),
-  ]);
+  const round = await loadIdeaRound(event, null, { includeHidden: true });
 
   const starts = istanbulParts(event.startsAt);
   const ends = event.endsAt ? istanbulParts(event.endsAt) : { date: starts.date, time: "18:30" };
@@ -90,7 +88,6 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
   const hidden = round.ideas.filter((i) => i.hidden);
   const through = ranked.filter((i) => i.selected);
   const { tie } = pickTop(round.ideas, event.ideaPicks);
-  const seatedCount = through.reduce((n, i) => n + i.members.length, 0);
   const picked = through.length > 0;
   const number = String(event.number).padStart(3, "0");
 
@@ -119,9 +116,6 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
           </a>
           <a href="#ideas" className="underline">
             idea round
-          </a>
-          <a href="#teams" className="underline">
-            teams
           </a>
           <a href="#pitch" className="underline">
             pitch round
@@ -240,18 +234,17 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
             </Link>
           </div>
           <p className="mt-1 font-mono text-xs text-ink-2">
-            {plural(ranked.length, "idea")} · {plural(round.voteCount, "vote")} from {plural(round.voterCount, "person", "people")} ·{" "}
-            {seatedCount} on a team
+            {plural(ranked.length, "idea")} · {plural(round.voteCount, "like")} from {plural(round.voterCount, "person", "people")}
           </p>
 
           <div className="mt-5 flex flex-wrap gap-2">
-            {ideaPhaseEnum.enumValues.map((v) => (
+            {IDEA_PHASES.map((v) => (
               <form key={v} action={setIdeaRoundPhase}>
                 <input type="hidden" name="eventId" value={event.id} />
                 <input type="hidden" name="ideaPhase" value={v} />
                 <button
                   type="submit"
-                  className={`btn btn--xs ${event.ideaPhase === v ? "" : "btn--ghost"}`}
+                  className={`btn btn--xs ${event.ideaPhase === v || (v === "LOCKED" && event.ideaPhase === "TEAMS") ? "" : "btn--ghost"}`}
                   disabled={event.ideaPhase === v}
                 >
                   {IDEA_PHASE_LABEL[v]}
@@ -262,26 +255,23 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
           <p className="mt-3 text-sm text-ink-2">{IDEA_PHASE_NOTE[event.ideaPhase]}</p>
           {!picked && (event.ideaPhase === "COLLECTING" || event.ideaPhase === "VOTING") && (
             <p className="mt-1 text-sm text-ink-2">
-              &ldquo;{IDEA_PHASE_LABEL.TEAMS}&rdquo; takes the top {event.ideaPicks} by votes and seats each owner at their own.
+              &ldquo;{IDEA_PHASE_LABEL.LOCKED}&rdquo; marks the top {event.ideaPicks} by likes as through.
             </p>
           )}
 
-          <NoticeForm action={saveIdeaSettings} className="mt-6 grid grid-cols-3 gap-3 border-t border-ink-3/70 pt-5 sm:gap-4">
+          <NoticeForm action={saveIdeaSettings} className="mt-6 grid grid-cols-3 gap-3 border-t border-ink-3/70 pt-5 sm:gap-4 [&>label]:col-span-1">
             <input type="hidden" name="eventId" value={event.id} />
             <label className="flex flex-col gap-1.5">
               <span className={label}>votes each</span>
               <input name="votesEach" type="number" min={1} max={20} required defaultValue={event.ideaVotesEach} className="field" />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className={label}>ideas through</span>
+              <span className={label}>ideas through (top N)</span>
               <input name="picks" type="number" min={1} max={30} required defaultValue={event.ideaPicks} className="field" />
             </label>
-            <label className="flex flex-col gap-1.5">
-              <span className={label}>team size, max</span>
-              <input name="teamCap" type="number" min={1} max={50} defaultValue={event.teamCap ?? ""} placeholder="no limit" className="field" />
-            </label>
+            <input type="hidden" name="teamCap" value="" />
             <div className="col-span-3 -mb-1 text-xs text-ink-2">
-              Lowering &ldquo;votes each&rdquo; mid-vote doesn&rsquo;t take back votes already placed.
+              Lowering &ldquo;votes each&rdquo; mid-vote doesn&rsquo;t take back likes already placed.
             </div>
           </NoticeForm>
 
@@ -327,11 +317,7 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
                         {idea.selected ? (
                           <ConfirmButton
                             className="btn btn--ghost btn--xs"
-                            question={
-                              idea.members.length > 0
-                                ? `Take “${idea.title}” out? The ${plural(idea.members.length, "person", "people")} on its team will be without one.`
-                                : `Take “${idea.title}” out of today's teams?`
-                            }
+                            question={`Take “${idea.title}” out of today's picks?`}
                           >
                             take out
                           </ConfirmButton>
@@ -391,102 +377,12 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
               <input type="hidden" name="eventId" value={event.id} />
               <ConfirmButton
                 className="btn btn--ghost btn--xs"
-                question={`Replace today's picks with the top ${event.ideaPicks} by votes? Teams of ideas that drop out are let go.`}
+                question={`Replace today's picks with the top ${event.ideaPicks} by likes?`}
               >
-                re-pick the top {event.ideaPicks} from the votes
+                re-pick the top {event.ideaPicks} from the likes
               </ConfirmButton>
               <span className="text-xs text-ink-2">Undoes anything put through or taken out by hand.</span>
             </form>
-          )}
-        </section>
-
-        {/* ───────── teams ───────── */}
-        <section id="teams" className="mt-8 rounded-2xl border border-ink-3 bg-cream p-4 sm:p-6">
-          <h2 className="font-display text-xl font-medium">Teams</h2>
-          {!picked ? (
-            <p className="mt-2 text-sm text-ink-2">No idea is through yet. Teams show up here once the picks are made.</p>
-          ) : (
-            <>
-              <ul className="mt-4 space-y-4">
-                {through.map((idea) => (
-                  <li key={idea.id} className="rounded-xl border border-ink-3/70 bg-butter/60 px-4 py-3">
-                    <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <span className="font-display font-medium">{idea.title}</span>
-                      <span className="font-mono text-[11px] text-ink-2">
-                        {event.teamCap != null ? `${idea.members.length} of ${event.teamCap}` : plural(idea.members.length, "builder")}
-                      </span>
-                    </p>
-                    {idea.members.length === 0 ? (
-                      <p className="mt-2 text-sm text-tomato">
-                        Nobody is sitting here, not even {idea.author.name}, whose idea it is.
-                      </p>
-                    ) : (
-                      <ul className="mt-2 flex flex-wrap gap-2">
-                        {idea.members.map((m) => (
-                          <li key={m.id} className="flex items-center gap-1.5 rounded-full border border-ink-3 bg-cream py-1 pl-3 pr-1 text-sm">
-                            <span>{m.name}</span>
-                            {m.role === "LEAD" && <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2">owner</span>}
-                            <form action={seatPerson}>
-                              <input type="hidden" name="eventId" value={event.id} />
-                              <input type="hidden" name="userId" value={m.id} />
-                              <button
-                                type="submit"
-                                aria-label={`take ${m.name} off this team`}
-                                className="grid h-6 w-6 place-items-center rounded-full text-ink-2 hover:bg-ink hover:text-cream"
-                              >
-                                ×
-                              </button>
-                            </form>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ul>
-
-              <form action={seatPerson} className="mt-5 flex flex-wrap items-end gap-3 border-t border-ink-3/70 pt-5">
-                <input type="hidden" name="eventId" value={event.id} />
-                <label className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className={label}>seat someone</span>
-                  <select name="userId" required defaultValue="" className="field !py-2 text-sm">
-                    <option value="" disabled>
-                      pick a person…
-                    </option>
-                    {people.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                        {p.username ? ` (@${p.username})` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className={label}>at</span>
-                  <select name="ideaId" required defaultValue="" className="field !py-2 text-sm">
-                    <option value="" disabled>
-                      pick a team…
-                    </option>
-                    {through.map((idea) => (
-                      <option key={idea.id} value={idea.id}>
-                        {idea.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button type="submit" className="btn btn--sm">
-                  seat
-                </button>
-              </form>
-              <p className="mt-2 text-xs text-ink-2">Moves them if they&rsquo;re already somewhere. No size limit from here, and it works after the lock.</p>
-
-              {unseated.length > 0 && (
-                <div className="mt-5 border-t border-ink-3/70 pt-5">
-                  <p className={label}>took part, no team yet ({unseated.length})</p>
-                  <p className="mt-2 text-sm">{unseated.map((p) => p.name).join(", ")}</p>
-                </div>
-              )}
-            </>
           )}
         </section>
 

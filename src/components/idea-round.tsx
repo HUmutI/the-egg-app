@@ -1,21 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SignInButton } from "@clerk/nextjs";
-import { joinTeam, leaveTeam, saveIdea, voteIdea } from "@/app/events/[slug]/idea-actions";
+import { saveIdea, voteIdea } from "@/app/events/[slug]/idea-actions";
 import { HeartButton } from "@/components/heart-button";
 import { IdeaRowForm } from "@/components/idea-row-form";
 import { IDEA_ROW as ROW } from "@/lib/idea-sheet";
 import { LiveRefresh } from "@/components/live-refresh";
 import { Chip } from "@/components/project-card";
-import { SubmitButton } from "@/components/submit-button";
-import { TeamList } from "@/components/team-avatars";
 import { IDEA_LIMITS, rankIdeas, type EventRow, type IdeaRound as Round, type IdeaView } from "@/lib/ideas";
 
 const STEPS = [
   { key: "COLLECTING", label: "ideas", time: "from the door" },
   { key: "VOTING", label: "vote", time: "owners explain first" },
-  { key: "TEAMS", label: "teams", time: "take a seat" },
-  { key: "LOCKED", label: "build", time: "until 17:30" },
+  { key: "LOCKED", label: "results", time: "then go build" },
 ] as const;
 
 const EGG = "rounded-[50%_50%_50%_50%/60%_60%_40%_40%]";
@@ -40,14 +37,10 @@ function copy(event: EventRow, round: Round, through: number): { title: string; 
         body: `${plural(event.ideaVotesEach, "like")} each, one per idea, never your own. The top ${event.ideaPicks} become the teams.`,
       };
     case "TEAMS":
-      return {
-        title: through === 1 ? "One idea is through. Take a seat." : `${through} ideas are through. Take a seat.`,
-        body: "Join the one you want to build. One team each, and you can move until the hosts lock it.",
-      };
     case "LOCKED":
       return {
-        title: "Teams are set. Go build.",
-        body: "This is who's building what today. Submissions open here before the pitches at 17:30.",
+        title: through === 1 ? "Voting is closed. One idea is through." : `Voting is closed. The top ${through} are today's projects.`,
+        body: "Owners pitch, then find the one you want to build and sit down with them. Teams form in the room; the project gets submitted here before 17:30.",
       };
     default:
       return {
@@ -151,9 +144,9 @@ export function IdeaRound({
   sort?: IdeaSort;
 }) {
   const phase = event.ideaPhase;
-  const stepIndex = STEPS.findIndex((s) => s.key === phase);
-  const seated = phase === "TEAMS" || phase === "LOCKED";
-  const live = phase === "COLLECTING" || phase === "VOTING" || phase === "TEAMS";
+  const closed = phase === "TEAMS" || phase === "LOCKED";
+  const stepIndex = closed ? STEPS.length - 1 : STEPS.findIndex((s) => s.key === phase);
+  const live = phase === "COLLECTING" || phase === "VOTING";
   const canAdd = phase === "COLLECTING" && !!userId && round.myIdeaCount < IDEA_LIMITS.perPerson;
   const voting = phase === "VOTING";
   const spent = round.votesLeft === 0;
@@ -161,10 +154,10 @@ export function IdeaRound({
   // Rows go up in order; once the likes are in they read by likes. While the
   // vote is on, either (the projector wants the ranking, a phone wants rows
   // that stay put).
-  const byLikes = seated || (voting && sort === "likes");
+  const byLikes = closed || (voting && sort === "likes");
   const rows = byLikes ? rankIdeas(round.ideas) : round.ideas;
-  const through = seated ? rows.filter((i) => i.selected) : [];
-  const out = seated ? rows.filter((i) => !i.selected) : rows;
+  const through = closed ? rows.filter((i) => i.selected) : [];
+  const out = closed ? rows.filter((i) => !i.selected) : rows;
   const head = copy(event, round, through.length);
   const tab = `/events/${event.slug}?tab=ideas`;
 
@@ -182,53 +175,17 @@ export function IdeaRound({
 
   function row(idea: IdeaView, n: number, dim = false) {
     const mine = idea.author.id === userId;
-    const here = round.myIdeaId === idea.id;
     if (phase === "COLLECTING" && mine) {
       return <IdeaRowForm key={idea.id} action={saveIdea} eventId={event.id} idea={idea} limits={IDEA_LIMITS} who="you" number={n} />;
     }
-    const full = event.teamCap != null && idea.members.length >= event.teamCap;
     return (
-      <li
-        key={idea.id}
-        className={`${ROW} ${here ? "bg-yolk/20" : mine ? "bg-yolk/10" : ""} ${dim ? "opacity-60" : ""}`}
-      >
+      <li key={idea.id} className={`${ROW} ${mine ? "bg-yolk/10" : ""} ${dim ? "opacity-60" : ""}`}>
         <span className="pt-0.5 font-mono text-xs text-ink-2 tabular-nums">{n}</span>
         <Cells idea={idea} mine={mine} />
-        <div className="self-start sm:justify-self-end">
+        <div className="flex items-center gap-2 self-start sm:justify-self-end">
+          {closed && idea.selected && <Chip tone="yolk">through</Chip>}
           <Likes idea={idea} mine={mine} phase={phase} userId={userId} spent={spent} />
         </div>
-
-        {seated && idea.selected && (
-          <div className="col-span-full mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-dashed border-ink-3/70 pt-2.5 sm:col-start-2">
-            {idea.members.length > 0 ? <TeamList members={idea.members} /> : <span className="text-sm text-ink-2">Nobody here yet.</span>}
-            <span className="font-mono text-[11px] text-ink-2">
-              {event.teamCap != null ? `${idea.members.length} of ${event.teamCap}` : plural(idea.members.length, "builder")}
-            </span>
-            <span className="ml-auto flex items-center gap-2">
-              {here && <Chip tone="yolk">your team</Chip>}
-              {phase === "TEAMS" &&
-                (here ? (
-                  <form action={leaveTeam}>
-                    <input type="hidden" name="eventId" value={event.id} />
-                    <SubmitButton className="btn btn--ghost btn--xs" pending="…">
-                      leave
-                    </SubmitButton>
-                  </form>
-                ) : full ? (
-                  <span className="btn btn--ghost btn--xs is-off">full</span>
-                ) : !userId ? (
-                  <SignIn>join</SignIn>
-                ) : (
-                  <form action={joinTeam}>
-                    <input type="hidden" name="ideaId" value={idea.id} />
-                    <SubmitButton className={`btn btn--xs ${round.myIdeaId ? "btn--ghost" : ""}`} pending="…">
-                      {round.myIdeaId ? "move here" : "join →"}
-                    </SubmitButton>
-                  </form>
-                ))}
-            </span>
-          </div>
-        )}
       </li>
     );
   }
@@ -237,7 +194,7 @@ export function IdeaRound({
     <section className="mt-8">
       {live && <LiveRefresh every={voting ? 10000 : 15000} />}
 
-      <ol className="grid grid-cols-4 gap-1 sm:gap-2" aria-label="idea round phases">
+      <ol className="grid grid-cols-3 gap-1 sm:gap-2" aria-label="idea round phases">
         {STEPS.map((s, i) => {
           const done = i < stepIndex;
           const now = i === stepIndex;
@@ -271,7 +228,7 @@ export function IdeaRound({
         )}
         {voting && !userId && <SignIn className="btn btn--xs">sign in to like</SignIn>}
         {phase === "COLLECTING" && !userId && <SignIn className="btn btn--xs">sign in to add an idea</SignIn>}
-        {phase === "LOCKED" && (
+        {closed && (
           <Link href={`/events/${event.slug}?tab=pitch`} className="btn btn--ghost btn--xs">
             the pitch round →
           </Link>
@@ -294,18 +251,18 @@ export function IdeaRound({
         <ol className="divide-y divide-ink-3/70">
           {columns}
 
-          {seated && through.length === 0 && (
+          {closed && through.length === 0 && (
             <li className="px-4 py-6 text-center text-sm text-ink-2">No idea is through yet. The hosts pick from the likes.</li>
           )}
           {through.map((idea, i) => row(idea, i + 1))}
 
-          {seated && out.length > 0 && (
+          {closed && out.length > 0 && (
             <li className={`${ROW} bg-butter !py-1.5`} aria-hidden="true">
               <span />
               <span className={`${NOTE} col-span-full sm:col-span-5`}>not this Sunday · {out.length}</span>
             </li>
           )}
-          {out.map((idea, i) => row(idea, through.length + i + 1, seated))}
+          {out.map((idea, i) => row(idea, through.length + i + 1, closed))}
 
           {canAdd && <IdeaRowForm action={saveIdea} eventId={event.id} limits={IDEA_LIMITS} who="you" number={null} />}
           {phase === "COLLECTING" && userId && !canAdd && (
@@ -340,9 +297,6 @@ export function IdeaRound({
         </p>
       </div>
 
-      {phase === "TEAMS" && userId && !round.myIdeaId && through.length > 0 && (
-        <p className="mt-3 font-mono text-xs uppercase tracking-[0.15em] text-tomato">you&rsquo;re not on a team yet</p>
-      )}
     </section>
   );
 }

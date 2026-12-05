@@ -109,7 +109,7 @@ export function IdeaRowForm({
       <span className="pt-1 font-mono text-xs text-ink-2 tabular-nums">{number ?? "+"}</span>
 
       <div key={generation} className="flex min-w-0 flex-col gap-1 sm:contents">
-        <span className={`order-2 min-w-0 ${NOTE} sm:order-none sm:pt-1`}>{who}</span>
+        <span className="order-2 min-w-0 sm:order-none sm:pt-1">{who}</span>
         <textarea
           form={formId}
           name="title"

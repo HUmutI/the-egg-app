@@ -12,9 +12,9 @@ import { Avatar } from "@/components/team-avatars";
 import { IDEA_LIMITS, rankIdeas, type EventRow, type IdeaRound as Round, type IdeaView } from "@/lib/ideas";
 
 const STEPS = [
-  { key: "COLLECTING", label: "ideas", time: "from the door" },
-  { key: "VOTING", label: "vote", time: "owners explain first" },
-  { key: "LOCKED", label: "results", time: "then go build" },
+  { key: "COLLECTING", label: "ideas" },
+  { key: "VOTING", label: "vote" },
+  { key: "LOCKED", label: "results" },
 ] as const;
 
 const EGG = "rounded-[50%_50%_50%_50%/60%_60%_40%_40%]";
@@ -33,31 +33,32 @@ function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+/** What the sheet says above itself. Plain spoken sentences, the way you'd tell a friend. */
 function copy(event: EventRow, round: Round): { title: string; body: string } {
   switch (event.ideaPhase) {
     case "COLLECTING":
       return {
         title: "Ideas are open.",
-        body: "Add a row: a title and what it is. No idea is fine too; most of the room joins someone else's.",
+        body: "Got an idea? Add it below. No idea is fine too, you can join someone else's.",
       };
     case "VOTING":
       return {
         title: "Voting is open.",
-        body: `${plural(event.ideaVotesEach, "like")} each, one per idea, never your own. Spend them on what you'd want to build today.`,
+        body: `You have ${plural(event.ideaVotesEach, "like")}. Give them to the ideas you'd want to build today. You can't like your own.`,
       };
     case "TEAMS":
     case "LOCKED":
       return {
-        title: "Voting is closed. Here's the order.",
-        body: "Most liked first. Owners pitch, then find the one you want to build and sit down with them. Teams form in the room; the project gets submitted here before 17:30.",
+        title: "Voting is closed.",
+        body: "The most liked ideas are on top. Owners pitch first, then pick the one you want to build and join that team. Submit your project here before 17:30.",
       };
     default:
       return {
         title: "The idea round hasn't started.",
         body:
           round.ideas.length > 0
-            ? "It opens when the doors do. Here's what is up so far."
-            : "It opens when the doors do: ideas go up, the room likes its favourites, the top few become the day's teams.",
+            ? "It opens when we start in the morning. Here's what's in so far."
+            : "It opens when we start in the morning. You add ideas, everyone votes, and the most liked ones get built today.",
       };
   }
 }
@@ -72,12 +73,15 @@ function SignIn({ children, className = "btn btn--ghost btn--xs" }: { children: 
   );
 }
 
-/** The "who" cell: the author's picture from their egg profile and their full name, wrapping at spaces. */
+/**
+ * The "who" cell: the author's picture from their egg profile and their full
+ * name in plain type, wrapping at spaces. The picture sits on the first line.
+ */
 function Who({ name, avatar }: { name: string; avatar: string | null }) {
   return (
-    <span className="flex min-w-0 items-start gap-1.5" title={name}>
-      <Avatar m={{ name, avatar }} size={18} />
-      <span className="min-w-0 break-words leading-[18px]">{name}</span>
+    <span className="flex min-w-0 items-start gap-2" title={name}>
+      <Avatar m={{ name, avatar }} size={20} />
+      <span className="min-w-0 break-words text-[13px] leading-5 text-ink-2">{name}</span>
     </span>
   );
 }
@@ -86,7 +90,7 @@ function Who({ name, avatar }: { name: string; avatar: string | null }) {
 function Cells({ idea }: { idea: IdeaView }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 sm:contents">
-      <span className={`order-2 min-w-0 ${NOTE} sm:order-none`}>
+      <span className="order-2 min-w-0 sm:order-none">
         <Who name={idea.author.name} avatar={idea.author.avatar} />
       </span>
       <span className="order-1 font-display text-[15px] font-medium leading-snug [overflow-wrap:anywhere] sm:order-none">
@@ -177,7 +181,16 @@ export function IdeaRound({
   // vote is on, either (the projector wants the ranking, a phone wants rows
   // that stay put).
   const byLikes = closed || (voting && sort === "likes");
-  const rows = byLikes ? rankIdeas(round.ideas) : round.ideas;
+  // Each row keeps its number from the list everyone sees, so "number 12" is
+  // the same idea on every phone.
+  const rows = (byLikes ? rankIdeas(round.ideas) : round.ideas).map((idea, i) => ({ idea, n: i + 1 }));
+  // While rows run in the order they went up, yours sit on top with the empty
+  // row, so with sixty ideas up you never scroll to find them. A ranked list
+  // stays as ranked.
+  const pin = !byLikes && !!userId;
+  const yours = pin ? rows.filter((r) => r.idea.author.id === userId) : [];
+  const others = pin ? rows.filter((r) => r.idea.author.id !== userId) : rows;
+  const fold = pin && others.length > 0 && (yours.length > 0 || phase === "COLLECTING");
   const head = copy(event, round);
   const tab = `/events/${event.slug}?tab=ideas`;
 
@@ -263,7 +276,6 @@ export function IdeaRound({
               <p className={`mt-2 truncate font-mono text-[9px] uppercase tracking-[0.06em] sm:text-[10px] sm:tracking-[0.12em] ${now ? "text-ink" : "text-ink-2"}`}>
                 {s.label}
               </p>
-              <p className="hidden truncate font-mono text-[10px] text-ink-3 sm:block">{s.time}</p>
             </li>
           );
         })}
@@ -310,14 +322,14 @@ export function IdeaRound({
         <ol className="divide-y divide-ink-3/70">
           {columns}
 
-          {rows.map((idea, i) => row(idea, i + 1))}
+          {yours.map((r) => row(r.idea, r.n))}
 
           {canAdd && (
             <IdeaRowForm
               action={saveIdea}
               eventId={event.id}
               limits={IDEA_LIMITS}
-              who={round.me ? <Who name={round.me.name} avatar={round.me.avatar} /> : "you"}
+              who={<Who name={round.me?.name ?? "you"} avatar={round.me?.avatar ?? null} />}
               number={null}
             />
           )}
@@ -325,10 +337,17 @@ export function IdeaRound({
             <li className="px-4 py-3 text-center text-sm text-ink-2">That&rsquo;s plenty for one Sunday. Take one down to add another.</li>
           )}
 
+          {fold && (
+            <li className={`${ROW} bg-butter !py-2`}>
+              <span className={`${NOTE} col-span-full`}>everyone else · {others.length}</span>
+            </li>
+          )}
+          {others.map((r) => row(r.idea, r.n))}
+
           {round.ideas.length === 0 && !canAdd && (
             <li className="px-4 py-8 text-center text-sm text-ink-2">
               {phase === "COLLECTING"
-                ? "No ideas yet. Half-baked is fine; the room will tell you if it's worth a Sunday."
+                ? "No ideas yet. Half-baked ones are welcome too."
                 : phase === "VOTING"
                   ? "No ideas went up this round."
                   : "They go up on the day."}

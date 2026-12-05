@@ -327,8 +327,13 @@ em.font-display {
   background: transparent;
   padding: 4px 0 5px;
   font: inherit;
+  line-height: 1.35;
   color: inherit;
   outline: none;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  display: block;
   transition: border-color 0.2s;
 }
 .cell::placeholder {

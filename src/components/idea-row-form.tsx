@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState, type FocusEvent } from "react";
+import { useActionState, useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent } from "react";
 import type { IdeaFormState } from "@/app/events/[slug]/idea-actions";
 import { ConfirmButton } from "@/components/confirm-button";
 import { takeDownIdea } from "@/app/events/[slug]/idea-actions";
@@ -58,13 +58,31 @@ export function IdeaRowForm({
     formRef.current?.requestSubmit();
   }
 
+  // A cell grows with what's typed, like a sheet's row; Enter sends, Shift+Enter breaks a line.
+  function grow(el: HTMLTextAreaElement | null) {
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }
+  const fit = (el: HTMLTextAreaElement | null) => grow(el);
+  function grew(e: FormEvent<HTMLTextAreaElement>) {
+    grow(e.currentTarget);
+    setDirty(true);
+  }
+  function enterSubmits(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      formRef.current?.requestSubmit();
+    }
+  }
+
   const status = pending
     ? "saving…"
     : state?.error
       ? state.error
       : idea
         ? dirty
-          ? "unsaved · click away or press enter"
+          ? "unsaved · enter or click away"
           : state?.ok
             ? "saved ✓"
             : ""
@@ -86,40 +104,49 @@ export function IdeaRowForm({
 
       <div key={generation} className="flex min-w-0 flex-col gap-1 sm:contents">
         <span className={`order-2 ${NOTE} sm:order-none sm:pt-1.5`}>{who}</span>
-        <input
+        <textarea
           form={formId}
           name="title"
           required
+          rows={1}
           maxLength={limits.title}
           defaultValue={v.title}
-          placeholder={idea ? "the idea, in a few words" : "your idea, in a few words"}
+          placeholder="project title"
           autoComplete="off"
-          onInput={() => setDirty(true)}
+          onInput={grew}
+          onKeyDown={enterSubmits}
+          ref={fit}
           className={`${CELL} order-1 font-display text-base font-medium sm:order-none`}
-          aria-label="idea"
+          aria-label="project title"
         />
-        <input
+        <textarea
           form={formId}
           name="pitch"
           required
+          rows={1}
           maxLength={limits.pitch}
           defaultValue={v.pitch}
-          placeholder="what exists by 17:30 that didn't this morning"
+          placeholder="what it is, in a sentence or two"
           autoComplete="off"
-          onInput={() => setDirty(true)}
+          onInput={grew}
+          onKeyDown={enterSubmits}
+          ref={fit}
           className={`${CELL} order-3 text-sm sm:order-none`}
-          aria-label="what you'd build today"
+          aria-label="project description"
         />
-        <input
+        <textarea
           form={formId}
           name="needs"
+          rows={1}
           maxLength={limits.needs}
           defaultValue={v.needs}
-          placeholder="who you need (optional)"
+          placeholder="notes (optional)"
           autoComplete="off"
-          onInput={() => setDirty(true)}
+          onInput={grew}
+          onKeyDown={enterSubmits}
+          ref={fit}
           className={`${CELL} order-4 text-sm sm:order-none`}
-          aria-label="who you need"
+          aria-label="notes"
         />
       </div>
 

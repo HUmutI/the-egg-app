@@ -18,9 +18,9 @@ export type IdeaPhase = (typeof ideaPhaseEnum.enumValues)[number];
 export type EventRow = typeof events.$inferSelect;
 
 export const IDEA_LIMITS = {
-  title: 70,
-  pitch: 240,
-  needs: 140,
+  title: 90,
+  pitch: 700,
+  needs: 400,
   /** Ideas one person can put up for one Sunday. */
   perPerson: 3,
 };
@@ -193,7 +193,10 @@ export async function countIdeas(eventId: string): Promise<number> {
 
 function clean(v: unknown, max: number) {
   return String(v ?? "")
-    .replace(/\s+/g, " ")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim()
     .slice(0, max);
 }
@@ -238,7 +241,7 @@ export async function addIdea(eventId: string, userId: string, input: IdeaInput)
   if (event.ideaPhase !== "COLLECTING") return no("Ideas aren't being collected right now.");
 
   const fields = readInput(input);
-  if (!fields.title || !fields.pitch) return no("An idea needs a name and a line about it.");
+  if (!fields.title || !fields.pitch) return no("An idea needs a title and a description.");
 
   const mine = await db
     .select({ id: ideas.id, title: ideas.title })
@@ -259,7 +262,7 @@ export async function updateIdea(ideaId: string, userId: string, input: IdeaInpu
   if (row.event.ideaPhase !== "COLLECTING") return no("Ideas are locked once voting starts.");
 
   const fields = readInput(input);
-  if (!fields.title || !fields.pitch) return no("An idea needs a name and a line about it.");
+  if (!fields.title || !fields.pitch) return no("An idea needs a title and a description.");
 
   await db.update(ideas).set(fields).where(eq(ideas.id, ideaId));
   return ok;

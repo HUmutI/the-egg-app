@@ -32,7 +32,7 @@ function copy(event: EventRow, round: Round, through: number): { title: string; 
     case "COLLECTING":
       return {
         title: "Ideas are open.",
-        body: `Add a row: a name and a line about it, up to ${IDEA_LIMITS.perPerson} each. No idea is fine too; most of the room joins someone else's.`,
+        body: `Add a row: a title and what it is, up to ${IDEA_LIMITS.perPerson} each. No idea is fine too; most of the room joins someone else's.`,
       };
     case "VOTING":
       return {
@@ -80,11 +80,11 @@ function Cells({ idea, mine }: { idea: IdeaView; mine: boolean }) {
       <span className="order-1 font-display text-base font-medium leading-snug [overflow-wrap:anywhere] sm:order-none">
         {idea.title}
       </span>
-      <span className="order-3 text-sm text-ink-2 [overflow-wrap:anywhere] sm:order-none sm:text-ink">{idea.pitch}</span>
-      <span className="order-4 text-sm text-ink-2 [overflow-wrap:anywhere] sm:order-none">
+      <span className="order-3 whitespace-pre-line text-sm text-ink-2 [overflow-wrap:anywhere] sm:order-none sm:text-ink">{idea.pitch}</span>
+      <span className="order-4 whitespace-pre-line text-sm text-ink-2 [overflow-wrap:anywhere] sm:order-none">
         {idea.needs ? (
           <>
-            <span className="sm:hidden">needs </span>
+            <span className="sm:hidden">notes · </span>
             {idea.needs}
           </>
         ) : (
@@ -172,9 +172,9 @@ export function IdeaRound({
     <li className={`${ROW} hidden border-b border-ink bg-butter !py-2 sm:grid`} aria-hidden="true">
       <span className={NOTE}>#</span>
       <span className={NOTE}>who</span>
-      <span className={NOTE}>idea</span>
-      <span className={NOTE}>built by 17:30</span>
-      <span className={NOTE}>needs</span>
+      <span className={NOTE}>project</span>
+      <span className={NOTE}>description</span>
+      <span className={NOTE}>notes</span>
       <span className={`${NOTE} justify-self-end`}>{phase === "COLLECTING" || phase === "NOT_STARTED" ? "" : "likes"}</span>
     </li>
   );

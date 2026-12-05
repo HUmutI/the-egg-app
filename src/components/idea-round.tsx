@@ -33,7 +33,7 @@ function copy(event: EventRow, round: Round): { title: string; body: string } {
     case "VOTING":
       return {
         title: "Voting is open.",
-        body: `${plural(event.ideaVotesEach, "like")} each, one per idea, never your own. The top ${event.ideaPicks} go through; their owners pitch and teams form in the room.`,
+        body: `${plural(event.ideaVotesEach, "like")} each, one per idea, never your own. Spend them on what you'd want to build today.`,
       };
     case "TEAMS":
     case "LOCKED":
@@ -128,7 +128,7 @@ function Likes({
 
 /**
  * The idea tab of a Sunday as one sheet: a row per idea, the room's likes in
- * the last column, the teams under the rows that went through. The same
+ * the last column, most liked first once voting closes. The same
  * table in every phase, read differently.
  */
 export function IdeaRound({

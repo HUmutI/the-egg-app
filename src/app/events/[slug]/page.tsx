@@ -200,7 +200,7 @@ export default async function EventPage({
     <div className="flex min-h-screen flex-col bg-butter text-ink">
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-[clamp(16px,4vw,56px)] py-8 sm:py-10">
+      <main className={`mx-auto w-full flex-1 px-[clamp(16px,4vw,56px)] py-8 sm:py-10 ${tab === "ideas" ? "max-w-[1320px]" : "max-w-3xl"}`}>
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className="font-display text-[clamp(24px,3.4vw,32px)] font-medium leading-none">{event.title}</h1>
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-2">

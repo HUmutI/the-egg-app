@@ -334,6 +334,8 @@ em.font-display {
   overflow: hidden;
   field-sizing: content;
   display: block;
+  overflow-wrap: normal;
+  word-break: normal;
   transition: border-color 0.2s;
 }
 .cell::placeholder {

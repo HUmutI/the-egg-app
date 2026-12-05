@@ -58,3 +58,6 @@ CREATE TABLE IF NOT EXISTS "idea_members" (
 CREATE INDEX IF NOT EXISTS "ideas_event_idx" ON "ideas" USING btree ("event_id");
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "idea_members_idea_idx" ON "idea_members" USING btree ("idea_id");
+--> statement-breakpoint
+-- The idea round's clock (lib/idea-timer.ts): when the phase that's on is meant to end.
+ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "idea_ends_at" timestamptz;

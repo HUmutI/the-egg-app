@@ -1,45 +1,50 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { ConfirmButton } from "@/components/confirm-button";
+import { IdeaCountdown } from "@/components/idea-countdown";
+import { IdeaHostClock } from "@/components/idea-host-clock";
 import { NoticeForm } from "@/components/notice-form";
 import { SiteHeader } from "@/components/site-header";
 import { db } from "@/db";
-import { applicationModeEnum, events, ideaPhaseEnum, pitchPhaseEnum } from "@/db/schema";
+import { applicationModeEnum, events, pitchPhaseEnum } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
 import { APPLY_URL } from "@/lib/apply";
+import { getIdeaTimer } from "@/lib/idea-timer";
 import { loadIdeaRound, pickTop, rankIdeas } from "@/lib/ideas";
 import { EVENT_THEMES } from "@/lib/themes";
 import { setPitchPhase, updateEvent } from "../../actions";
 import {
   deleteIdeaAction,
-  repickIdeas,
   saveEvent,
   saveIdeaSettings,
   setIdeaHiddenAction,
   setIdeaRoundPhase,
-  setIdeaThrough,
 } from "./actions";
 
-const IDEA_PHASE_LABEL: Record<string, string> = {
-  NOT_STARTED: "not started",
-  COLLECTING: "open ideas",
-  VOTING: "open voting",
-  TEAMS: "close voting",
-  LOCKED: "close voting · results",
-};
+/** The round's three steps as the hosts press them. */
+const IDEA_STEPS = [
+  { phase: "COLLECTING", label: "1 · open ideas" },
+  { phase: "VOTING", label: "2 · open voting" },
+  { phase: "LOCKED", label: "3 · close voting" },
+] as const;
 
-/** The round's phases as the buttons show them: teams form in the room, not here. */
-const IDEA_PHASES = ideaPhaseEnum.enumValues.filter((v) => v !== "TEAMS");
-
-const IDEA_PHASE_NOTE: Record<string, string> = {
-  NOT_STARTED: "Nothing is open. The ideas tab says the round opens with the doors.",
-  COLLECTING: "Anyone signed in can put up to two ideas up, and change or take down their own.",
-  VOTING: "Everyone likes up to three; the counts show live on the public page. Owners can still edit their rows.",
-  TEAMS: "Voting is closed. The top ideas are marked through on the public page.",
-  LOCKED: "Voting is closed. The top ideas are marked through on the public page; owners pitch and teams form in the room.",
-};
+/** Where the round is, the way you'd say it out loud. */
+function ideaNow(phase: string, picks: number) {
+  switch (phase) {
+    case "COLLECTING":
+      return "Ideas are open. People are adding theirs.";
+    case "VOTING":
+      return "Voting is open. People are liking ideas.";
+    case "TEAMS":
+    case "LOCKED":
+      return `Voting is closed. The sheet shows the top ${picks}.`;
+    default:
+      return "Not started. Nothing is open yet.";
+  }
+}
 
 const PITCH_PHASE_LABEL: Record<string, string> = {
   NOT_STARTED: "building",
@@ -78,7 +83,7 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
   const event = await db.query.events.findFirst({ where: eq(events.slug, slug) });
   if (!event) notFound();
 
-  const round = await loadIdeaRound(event, null, { includeHidden: true });
+  const [round, timer] = await Promise.all([loadIdeaRound(event, null, { includeHidden: true }), getIdeaTimer(event.id)]);
 
   const starts = istanbulParts(event.startsAt);
   const ends = event.endsAt ? istanbulParts(event.endsAt) : { date: starts.date, time: "18:30" };
@@ -86,9 +91,8 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
 
   const ranked = rankIdeas(round.ideas.filter((i) => !i.hidden));
   const hidden = round.ideas.filter((i) => i.hidden);
-  const through = ranked.filter((i) => i.selected);
   const { tie } = pickTop(round.ideas, event.ideaPicks);
-  const picked = through.length > 0;
+  const live = event.ideaPhase === "COLLECTING" || event.ideaPhase === "VOTING";
   const number = String(event.number).padStart(3, "0");
 
   return (
@@ -233,112 +237,116 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
               what the room sees →
             </Link>
           </div>
-          <p className="mt-1 font-mono text-xs text-ink-2">
-            {plural(ranked.length, "idea")} · {plural(round.voteCount, "like")} from {plural(round.voterCount, "person", "people")}
+
+          {/* Where the round is, in one line, with the clock when one runs. */}
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-4 rounded-xl bg-butter px-4 py-3.5">
+            <div className="min-w-0">
+              <p className={label}>now</p>
+              <p className="mt-1 font-display text-lg font-medium leading-snug">{ideaNow(event.ideaPhase, event.ideaPicks)}</p>
+              <p className="mt-1 font-mono text-xs text-ink-2">
+                {plural(ranked.length, "idea")} · {plural(round.voteCount, "like")} from {plural(round.voterCount, "person", "people")}
+              </p>
+            </div>
+            {live && timer.msLeft !== null && (
+              <IdeaCountdown msLeft={timer.msLeft} label={event.ideaPhase === "VOTING" ? "voting closes in" : "ideas close in"} />
+            )}
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            {IDEA_STEPS.map((s) => {
+              const now = event.ideaPhase === s.phase || (s.phase === "LOCKED" && event.ideaPhase === "TEAMS");
+              // The step that's on is plain solid, not a button: you can see where the round is at a glance.
+              return now ? (
+                <span key={s.phase} aria-current="step" className="btn btn--xs pointer-events-none">
+                  {s.label}
+                </span>
+              ) : (
+                <form key={s.phase} action={setIdeaRoundPhase}>
+                  <input type="hidden" name="eventId" value={event.id} />
+                  <input type="hidden" name="ideaPhase" value={s.phase} />
+                  <button type="submit" className="btn btn--ghost btn--xs">
+                    {s.label}
+                  </button>
+                </form>
+              );
+            })}
+            {event.ideaPhase !== "NOT_STARTED" && (
+              <form action={setIdeaRoundPhase} className="ml-auto">
+                <input type="hidden" name="eventId" value={event.id} />
+                <input type="hidden" name="ideaPhase" value="NOT_STARTED" />
+                <ConfirmButton className="font-mono text-[11px] text-ink-2 underline underline-offset-4" question="Close the round and go back to not started? Ideas and likes stay.">
+                  back to not started
+                </ConfirmButton>
+              </form>
+            )}
+          </div>
+          {live && (
+            <div className="mt-3">
+              <IdeaHostClock eventId={event.id} timer={timer} />
+            </div>
+          )}
+          <p className="mt-3 text-xs text-ink-2">
+            These buttons only move the round and the clock. Ideas and likes that are in always stay. The clock never closes anything by itself.
           </p>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            {IDEA_PHASES.map((v) => (
-              <form key={v} action={setIdeaRoundPhase}>
-                <input type="hidden" name="eventId" value={event.id} />
-                <input type="hidden" name="ideaPhase" value={v} />
-                <button
-                  type="submit"
-                  className={`btn btn--xs ${event.ideaPhase === v || (v === "LOCKED" && event.ideaPhase === "TEAMS") ? "" : "btn--ghost"}`}
-                  disabled={event.ideaPhase === v}
-                >
-                  {IDEA_PHASE_LABEL[v]}
-                </button>
-              </form>
-            ))}
-          </div>
-          <p className="mt-3 text-sm text-ink-2">{IDEA_PHASE_NOTE[event.ideaPhase]}</p>
-          {!picked && (event.ideaPhase === "COLLECTING" || event.ideaPhase === "VOTING") && (
-            <p className="mt-1 text-sm text-ink-2">
-              &ldquo;{IDEA_PHASE_LABEL.LOCKED}&rdquo; marks the top {event.ideaPicks} by likes as through.
-            </p>
-          )}
-
-          <NoticeForm action={saveIdeaSettings} className="mt-6 grid grid-cols-3 gap-3 border-t border-ink-3/70 pt-5 sm:gap-4 [&>label]:col-span-1">
+          <NoticeForm action={saveIdeaSettings} className="mt-6 grid grid-cols-2 gap-3 border-t border-ink-3/70 pt-5 sm:gap-4 [&>label]:col-span-1">
             <input type="hidden" name="eventId" value={event.id} />
             <label className="flex flex-col gap-1.5">
-              <span className={label}>votes each</span>
+              <span className={label}>likes each</span>
               <input name="votesEach" type="number" min={1} max={20} required defaultValue={event.ideaVotesEach} className="field" />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className={label}>ideas through (top N)</span>
+              <span className={label}>top ideas shown</span>
               <input name="picks" type="number" min={1} max={30} required defaultValue={event.ideaPicks} className="field" />
             </label>
             <input type="hidden" name="teamCap" value="" />
-            <div className="col-span-3 -mb-1 text-xs text-ink-2">
-              Lowering &ldquo;votes each&rdquo; mid-vote doesn&rsquo;t take back likes already placed.
+            <div className="col-span-2 -mb-1 text-xs text-ink-2">
+              Changing these never removes an idea or a like. Lowering likes mid-vote keeps the ones already given.
             </div>
           </NoticeForm>
 
-          {tie.length > 0 && event.ideaPhase !== "LOCKED" && (
+          {tie.length > 0 && (
             <p className="mt-6 rounded-xl border border-tomato bg-butter px-4 py-3 text-sm">
-              <b>Draw at the cut.</b> {tie.map((i) => `“${i.title}”`).join(", ")} all have {plural(tie[0].votes, "vote")},
-              and only some of them fit in the top {event.ideaPicks}. The earlier idea goes through unless you change
-              &ldquo;ideas through&rdquo; or put one through by hand.
+              <b>Tie at number {event.ideaPicks}.</b> {tie.map((i) => `“${i.title}”`).join(", ")} all have{" "}
+              {plural(tie[0].votes, "like")}. The one that went up first makes the top {event.ideaPicks}. To show them all, raise
+              &ldquo;top ideas shown&rdquo;.
             </p>
           )}
 
           {ranked.length === 0 ? (
             <p className="mt-6 text-sm text-ink-2">No ideas yet.</p>
           ) : (
-            <ol className="mt-6 divide-y divide-ink-3/70 border-y border-ink-3/70">
-              {ranked.map((idea, i) => (
-                <li key={idea.id} className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-start gap-x-3 py-3 sm:grid-cols-[24px_minmax(0,1fr)_auto] sm:gap-x-4">
-                  <span className="font-display text-lg italic leading-snug text-pink-deep">{i + 1}</span>
-                  <div className="min-w-0">
-                    <p>
-                      <span className="font-display font-medium">{idea.title}</span>
-                      {idea.selected && (
-                        <span className="ml-2 rounded-full bg-yolk px-2 py-px font-mono text-[10px] uppercase tracking-[0.12em]">
-                          through
-                        </span>
-                      )}
-                      {!idea.selected && i < event.ideaPicks && !picked && (
-                        <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2">in the top {event.ideaPicks}</span>
-                      )}
-                    </p>
-                    <p className="text-sm text-ink-2">{idea.pitch}</p>
-                    <p className="mt-1 font-mono text-[11px] text-ink-2">
-                      {idea.author.name}
-                      {idea.needs ? ` · needs ${idea.needs}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <span className="whitespace-nowrap font-mono text-sm">{plural(idea.votes, "vote")}</span>
-                    <div className="flex flex-wrap justify-end gap-1.5">
-                      <form action={setIdeaThrough}>
-                        <input type="hidden" name="ideaId" value={idea.id} />
-                        <input type="hidden" name="selected" value={idea.selected ? "0" : "1"} />
-                        {idea.selected ? (
-                          <ConfirmButton
-                            className="btn btn--ghost btn--xs"
-                            question={`Take “${idea.title}” out of today's picks?`}
-                          >
-                            take out
-                          </ConfirmButton>
-                        ) : (
+            <>
+              <ol className="mt-6 divide-y divide-ink-3/70 border-y border-ink-3/70">
+                {ranked.map((idea, i) => (
+                  <Fragment key={idea.id}>
+                    {i === event.ideaPicks && (
+                      <li className={`py-2 ${label}`}>below the top {event.ideaPicks}</li>
+                    )}
+                    <li
+                      className={`grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 sm:gap-x-4 ${i >= event.ideaPicks ? "opacity-60" : ""}`}
+                    >
+                      <span className="font-mono text-sm tabular-nums text-ink-2">{i + 1}</span>
+                      <div className="min-w-0">
+                        <p className="truncate font-display font-medium">{idea.title}</p>
+                        <p className="truncate text-xs text-ink-2">{idea.author.name}</p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="whitespace-nowrap font-mono text-sm tabular-nums">♥ {idea.votes}</span>
+                        <form action={setIdeaHiddenAction}>
+                          <input type="hidden" name="ideaId" value={idea.id} />
+                          <input type="hidden" name="hidden" value="1" />
                           <button type="submit" className="btn btn--ghost btn--xs">
-                            put through
+                            hide
                           </button>
-                        )}
-                      </form>
-                      <form action={setIdeaHiddenAction}>
-                        <input type="hidden" name="ideaId" value={idea.id} />
-                        <input type="hidden" name="hidden" value="1" />
-                        <button type="submit" className="btn btn--ghost btn--xs">
-                          hide
-                        </button>
-                      </form>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ol>
+                        </form>
+                      </div>
+                    </li>
+                  </Fragment>
+                ))}
+              </ol>
+              <p className="mt-2 text-xs text-ink-2">Hide takes an idea off the sheet. Its likes are kept and come back with it.</p>
+            </>
           )}
 
           {hidden.length > 0 && (
@@ -350,7 +358,7 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
                     <div className="min-w-0">
                       <p className="font-display font-medium">{idea.title}</p>
                       <p className="font-mono text-[11px] text-ink-2">
-                        {idea.author.name} · {plural(idea.votes, "vote")}
+                        {idea.author.name} · {plural(idea.votes, "like")}
                       </p>
                     </div>
                     <div className="flex gap-1.5">
@@ -363,26 +371,13 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
                       </form>
                       <form action={deleteIdeaAction}>
                         <input type="hidden" name="ideaId" value={idea.id} />
-                        <ConfirmButton question={`Delete “${idea.title}” and its votes for good?`}>delete</ConfirmButton>
+                        <ConfirmButton question={`Delete “${idea.title}” and its likes for good?`}>delete</ConfirmButton>
                       </form>
                     </div>
                   </li>
                 ))}
               </ul>
             </details>
-          )}
-
-          {picked && (
-            <form action={repickIdeas} className="mt-6 flex flex-wrap items-center gap-3 border-t border-ink-3/70 pt-5">
-              <input type="hidden" name="eventId" value={event.id} />
-              <ConfirmButton
-                className="btn btn--ghost btn--xs"
-                question={`Replace today's picks with the top ${event.ideaPicks} by likes?`}
-              >
-                re-pick the top {event.ideaPicks} from the likes
-              </ConfirmButton>
-              <span className="text-xs text-ink-2">Undoes anything put through or taken out by hand.</span>
-            </form>
           )}
         </section>
 

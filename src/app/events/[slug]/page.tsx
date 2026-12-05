@@ -15,6 +15,7 @@ import { EggDiffusion } from "@/components/egg-diffusion";
 import { themeOf } from "@/lib/themes";
 import { IdeaRound } from "@/components/idea-round";
 import { countIdeas, loadIdeaRound } from "@/lib/ideas";
+import { getIdeaTimer } from "@/lib/idea-timer";
 import { TeamAvatars } from "@/components/team-avatars";
 import { HeartButton } from "@/components/heart-button";
 import { SignInButton } from "@clerk/nextjs";
@@ -122,7 +123,8 @@ export default async function EventPage({
   const { userId } = await auth();
   if (userId) await ensureUser();
 
-  const ideaRound = tab === "ideas" ? await loadIdeaRound(event, userId) : null;
+  const [ideaRound, ideaTimer] =
+    tab === "ideas" ? await Promise.all([loadIdeaRound(event, userId), getIdeaTimer(event.id)]) : [null, null];
   const ideaCount = ideaRound ? ideaRound.ideas.length : await countIdeas(event.id);
 
   const attached = await db
@@ -383,6 +385,7 @@ export default async function EventPage({
             userId={userId}
             sort={sp.sort === "likes" ? "likes" : "order"}
             admin={isAdmin(userId)}
+            timer={ideaTimer}
           />
         )}
 

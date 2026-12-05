@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { events } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
+import { changeIdeaTimer, clearIdeaTimer } from "@/lib/idea-timer";
 import {
   assignMember,
   pickTopIdeas,
@@ -119,10 +120,19 @@ export async function saveEvent(_prev: Notice, formData: FormData): Promise<Noti
   return { ok: true };
 }
 
-/** The idea round's one-click phase buttons. */
+/** The idea round's one-click phase buttons. A new phase starts without a clock; ideas and likes stay. */
 export async function setIdeaRoundPhase(formData: FormData) {
   await requireAdmin();
-  await setIdeaPhase(String(formData.get("eventId") ?? ""), String(formData.get("ideaPhase") ?? "") as IdeaPhase);
+  const eventId = String(formData.get("eventId") ?? "");
+  const result = await setIdeaPhase(eventId, String(formData.get("ideaPhase") ?? "") as IdeaPhase);
+  if (result.ok) await clearIdeaTimer(eventId);
+  revalidateAll();
+}
+
+/** The idea round's clock: start, add to, or stop. Touches nothing but the time. */
+export async function setIdeaTimer(formData: FormData) {
+  await requireAdmin();
+  await changeIdeaTimer(String(formData.get("eventId") ?? ""), String(formData.get("timer") ?? ""));
   revalidateAll();
 }
 

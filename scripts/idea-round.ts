@@ -21,9 +21,9 @@ async function main() {
     console.log("ok ", line.trim().slice(0, 70));
   }
   const cols = await sql.query(
-    "select column_name from information_schema.columns where table_name = 'events' and column_name = 'idea_phase'",
+    "select column_name from information_schema.columns where table_name = 'events' and column_name in ('idea_phase', 'idea_ends_at')",
   );
-  console.log(cols.length === 1 ? "\nThe idea round is in." : "\nSomething is off: events.idea_phase is missing.");
+  console.log(cols.length === 2 ? "\nThe idea round and its clock are in." : "\nSomething is off: events.idea_phase or events.idea_ends_at is missing.");
 }
 
 main().then(

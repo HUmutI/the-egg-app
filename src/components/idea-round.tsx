@@ -9,6 +9,9 @@ import { IdeaRowForm } from "@/components/idea-row-form";
 import { IDEA_ROW as ROW } from "@/lib/idea-sheet";
 import { LiveRefresh } from "@/components/live-refresh";
 import { Avatar } from "@/components/team-avatars";
+import { IdeaCountdown } from "@/components/idea-countdown";
+import { IdeaHostClock } from "@/components/idea-host-clock";
+import type { IdeaTimer } from "@/lib/idea-timer";
 import { IDEA_LIMITS, rankIdeas, type EventRow, type IdeaRound as Round, type IdeaView } from "@/lib/ideas";
 
 const STEPS = [
@@ -24,9 +27,9 @@ export type IdeaSort = "order" | "likes";
 
 /** The host's buttons on the public sheet: the round's phases, in order. */
 const HOST_STEPS = [
-  { phase: "COLLECTING", label: "open ideas" },
-  { phase: "VOTING", label: "open voting" },
-  { phase: "LOCKED", label: "close voting · results" },
+  { phase: "COLLECTING", label: "1 · open ideas" },
+  { phase: "VOTING", label: "2 · open voting" },
+  { phase: "LOCKED", label: "3 · close voting" },
 ] as const;
 
 function plural(n: number, one: string, many = `${one}s`) {
@@ -50,7 +53,7 @@ function copy(event: EventRow, round: Round): { title: string; body: string } {
     case "LOCKED":
       return {
         title: "Voting is closed.",
-        body: "The most liked ideas are on top. Owners pitch first, then pick the one you want to build and join that team. Submit your project here before 17:30.",
+        body: `Here are the top ${event.ideaPicks}, most liked first. Owners pitch first, then pick the one you want to build and join that team. Submit your project here before 17:30.`,
       };
     default:
       return {
@@ -161,6 +164,7 @@ export function IdeaRound({
   userId,
   sort,
   admin = false,
+  timer = null,
 }: {
   event: EventRow;
   round: Round;
@@ -168,6 +172,8 @@ export function IdeaRound({
   sort?: IdeaSort;
   /** A host: gets the phase buttons right here, above the sheet. */
   admin?: boolean;
+  /** The round's clock, when the page read it. */
+  timer?: IdeaTimer | null;
 }) {
   const phase = event.ideaPhase;
   const closed = phase === "TEAMS" || phase === "LOCKED";
@@ -191,6 +197,11 @@ export function IdeaRound({
   const yours = pin ? rows.filter((r) => r.idea.author.id === userId) : [];
   const others = pin ? rows.filter((r) => r.idea.author.id !== userId) : rows;
   const fold = pin && others.length > 0 && (yours.length > 0 || phase === "COLLECTING");
+  // Once voting closes the sheet is the result: the top ones by likes, then
+  // the rest, quieter. Ties at the cut go to the idea that went up first.
+  const top = closed ? others.slice(0, event.ideaPicks) : others;
+  const rest = closed ? others.slice(event.ideaPicks) : [];
+  const clock = live && timer?.msLeft != null ? timer.msLeft : null;
   const head = copy(event, round);
   const tab = `/events/${event.slug}?tab=ideas`;
 
@@ -206,7 +217,7 @@ export function IdeaRound({
     </li>
   );
 
-  function row(idea: IdeaView, n: number) {
+  function row(idea: IdeaView, n: number, dim = false) {
     const mine = idea.author.id === userId;
     // Your own row stays a row you can type into until voting closes.
     if (mine && (phase === "COLLECTING" || voting)) {
@@ -225,7 +236,7 @@ export function IdeaRound({
       );
     }
     return (
-      <li key={idea.id} className={`${ROW} ${mine ? "bg-yolk/10" : ""}`}>
+      <li key={idea.id} className={`${ROW} ${mine ? "bg-yolk/10" : ""} ${dim ? "opacity-55" : ""}`}>
         <span className="pt-0.5 font-mono text-xs text-ink-2 tabular-nums">{n}</span>
         <Cells idea={idea} />
         <div className="flex flex-col items-end gap-1.5 self-start sm:justify-self-end">
@@ -250,11 +261,16 @@ export function IdeaRound({
           <span className={`${NOTE} mr-1`}>host</span>
           {HOST_STEPS.map((s) => {
             const now = event.ideaPhase === s.phase || (s.phase === "LOCKED" && closed);
-            return (
+            // The step that's on is plain solid, not a button: you can see where the round is at a glance.
+            return now ? (
+              <span key={s.phase} aria-current="step" className="btn btn--xs pointer-events-none">
+                {s.label}
+              </span>
+            ) : (
               <form key={s.phase} action={setIdeaRoundPhase}>
                 <input type="hidden" name="eventId" value={event.id} />
                 <input type="hidden" name="ideaPhase" value={s.phase} />
-                <button type="submit" disabled={now} className={`btn btn--xs ${now ? "" : "btn--ghost"}`}>
+                <button type="submit" className="btn btn--ghost btn--xs">
                   {s.label}
                 </button>
               </form>
@@ -263,6 +279,11 @@ export function IdeaRound({
           <Link href={`/admin/events/${event.slug}#ideas`} className="ml-auto font-mono text-[11px] text-ink-2 underline underline-offset-4">
             admin page →
           </Link>
+          {live && timer && (
+            <div className="basis-full border-t border-dashed border-ink-3 pt-2.5">
+              <IdeaHostClock eventId={event.id} timer={timer} />
+            </div>
+          )}
         </div>
       )}
 
@@ -287,23 +308,26 @@ export function IdeaRound({
           <p className="mt-1.5 text-sm text-ink-2">{head.body}</p>
         </div>
 
-        {voting && userId && (
-          <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.15em] text-ink-2">
-            <span className="flex items-center gap-1" aria-hidden="true">
-              {Array.from({ length: event.ideaVotesEach }, (_, i) => (
-                <span key={i} className={`block h-4 w-3.5 border border-ink ${EGG} ${i < round.myVotes ? "bg-tomato" : "bg-cream"}`} />
-              ))}
-            </span>
-            <span>{spent ? "all your likes are in" : `${plural(round.votesLeft, "like")} left`}</span>
-          </p>
-        )}
-        {voting && !userId && <SignIn className="btn btn--xs">sign in to like</SignIn>}
-        {phase === "COLLECTING" && !userId && <SignIn className="btn btn--xs">sign in to add an idea</SignIn>}
-        {closed && (
-          <Link href={`/events/${event.slug}?tab=pitch`} className="btn btn--ghost btn--xs">
-            the pitch round →
-          </Link>
-        )}
+        <div className="flex flex-col items-start gap-3 sm:items-end">
+          {clock !== null && <IdeaCountdown msLeft={clock} label={voting ? "voting closes in" : "ideas close in"} />}
+          {voting && userId && (
+            <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.15em] text-ink-2">
+              <span className="flex items-center gap-1" aria-hidden="true">
+                {Array.from({ length: event.ideaVotesEach }, (_, i) => (
+                  <span key={i} className={`block h-4 w-3.5 border border-ink ${EGG} ${i < round.myVotes ? "bg-tomato" : "bg-cream"}`} />
+                ))}
+              </span>
+              <span>{spent ? "all your likes are in" : `${plural(round.votesLeft, "like")} left`}</span>
+            </p>
+          )}
+          {voting && !userId && <SignIn className="btn btn--xs">sign in to like</SignIn>}
+          {phase === "COLLECTING" && !userId && <SignIn className="btn btn--xs">sign in to add an idea</SignIn>}
+          {closed && (
+            <Link href={`/events/${event.slug}?tab=pitch`} className="btn btn--ghost btn--xs">
+              the pitch round →
+            </Link>
+          )}
+        </div>
       </div>
 
       {voting && round.ideas.length > 1 && (
@@ -342,7 +366,14 @@ export function IdeaRound({
               <span className={`${NOTE} col-span-full`}>everyone else · {others.length}</span>
             </li>
           )}
-          {others.map((r) => row(r.idea, r.n))}
+          {top.map((r) => row(r.idea, r.n))}
+
+          {rest.length > 0 && (
+            <li className={`${ROW} bg-butter !py-2`}>
+              <span className={`${NOTE} col-span-full`}>the rest · {rest.length}</span>
+            </li>
+          )}
+          {rest.map((r) => row(r.idea, r.n, true))}
 
           {round.ideas.length === 0 && !canAdd && (
             <li className="px-4 py-8 text-center text-sm text-ink-2">

@@ -60,7 +60,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "list_ideas",
     description:
-      "The morning idea round of the current Sunday: its phase and the ideas up (title, pitch, who the owner is looking for, the owner's name). Once teams form: which ideas are through, how many sit at each and how many seats are left. Vote counts appear only after voting closes.",
+      "The morning idea round of the current Sunday: its phase and the ideas up (title, pitch, notes, the owner's name). Once teams form: which ideas are through, how many sit at each and how many seats are left. Vote counts appear only after voting closes.",
     input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
     strict: true,
   },
@@ -157,24 +157,24 @@ async function listIdeasTool() {
   if (event.ideaPhase === "NOT_STARTED") return { ...base, note: "The idea round hasn't started; it opens when the doors do.", ideas: [] };
 
   const round = await loadIdeaRound(event, null);
-  const teamsFormed = event.ideaPhase === "TEAMS" || event.ideaPhase === "LOCKED";
+  // Likes show once voting is on; most liked first from then on. Teams form in the room, not here.
+  const likesShown = event.ideaPhase !== "COLLECTING";
+  const ideas = likesShown ? round.ideas.slice().sort((a, b) => b.votes - a.votes) : round.ideas;
   return {
     ...base,
-    votesEach: event.ideaVotesEach,
-    picks: event.ideaPicks,
-    ideas: round.ideas.map((i) => ({
+    likesEach: event.ideaVotesEach,
+    note:
+      event.ideaPhase === "COLLECTING"
+        ? "Ideas are being collected; anyone signed in can add a row on the ideas tab."
+        : event.ideaPhase === "VOTING"
+          ? `Voting is open: ${event.ideaVotesEach} likes each, never your own, on the ideas tab.`
+          : "Voting is closed; the owners of the most liked ideas pitch and teams form in the room.",
+    ideas: ideas.map((i) => ({
       title: i.title,
       pitch: i.pitch,
-      lookingFor: i.needs,
+      notes: i.needs,
       owner: i.author.name,
-      ...(teamsFormed
-        ? {
-            through: i.selected,
-            votes: i.votes,
-            seated: i.members.length,
-            seatsLeft: event.teamCap == null ? "no limit" : Math.max(0, event.teamCap - i.members.length),
-          }
-        : {}),
+      ...(likesShown ? { likes: i.votes } : {}),
     })),
   };
 }

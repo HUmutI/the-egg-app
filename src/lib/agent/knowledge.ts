@@ -45,7 +45,7 @@ The spirit (say this clearly when it's relevant)
 A Sunday, roughly
 - 10:30 Doors: breakfast and chatting.
 - 11:00 The Egg intro.
-- 11:30 Ideas: everyone writes the ideas in their head on a blank shared sheet. You don't have to have an idea. Then everyone votes, ideas are picked, and each person goes and sits with the owner of the idea that interests them most. That's how the teams form. (When the round runs in the app instead, it's the "ideas" tab on the event page.)
+- 11:30 Ideas: everyone signs in to the app and adds the ideas in their head as rows on the "ideas" tab of the Sunday's event page (a sheet: project, a line about it, notes). You don't have to have an idea. Owners explain theirs from their seat, then everyone gives 3 likes (never to their own), the sheet sorts itself most liked first, the owners of the top ideas pitch, and each person goes and sits with the owner of the idea that interests them most. That's how the teams form, in the room, not in the app.
 - Then the teams hack on it until 17:30. Snacks, fruit, veggies and drinks are out all day, there are mini games every now and then, and chill music plays all day: a DJ set.
 - 14:30 Pizza arrives.
 - 17:30–18:30 Demos: each team shows what they built and the room talks about it. In the app you give hearts to the projects you liked (a way to show love, not a prize). Each team submits its project in the app before the demos, optionally with a one-minute demo video.

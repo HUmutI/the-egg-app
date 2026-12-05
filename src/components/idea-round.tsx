@@ -172,8 +172,21 @@ export function IdeaRound({
 
   function row(idea: IdeaView, n: number) {
     const mine = idea.author.id === userId;
-    if (phase === "COLLECTING" && mine) {
-      return <IdeaRowForm key={idea.id} action={saveIdea} eventId={event.id} idea={idea} limits={IDEA_LIMITS} who="you" number={n} />;
+    // Your own row stays a row you can type into until voting closes.
+    if (mine && (phase === "COLLECTING" || voting)) {
+      return (
+        <IdeaRowForm
+          key={idea.id}
+          action={saveIdea}
+          eventId={event.id}
+          idea={idea}
+          limits={IDEA_LIMITS}
+          who="you"
+          number={n}
+          canDelete={phase === "COLLECTING"}
+          trailing={voting ? <Likes idea={idea} mine phase={phase} userId={userId} spent={spent} /> : undefined}
+        />
+      );
     }
     return (
       <li key={idea.id} className={`${ROW} ${mine ? "bg-yolk/10" : ""}`}>

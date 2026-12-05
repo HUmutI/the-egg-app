@@ -259,7 +259,8 @@ export async function updateIdea(ideaId: string, userId: string, input: IdeaInpu
   if (!isUuid(ideaId)) return no("No such idea.");
   const row = await ideaWithEvent(ideaId);
   if (!row || row.idea.authorId !== userId) return no("That one isn't yours to change.");
-  if (row.event.ideaPhase !== "COLLECTING") return no("Ideas are locked once voting starts.");
+  // Owners keep polishing their row while the room reads and likes it.
+  if (row.event.ideaPhase !== "COLLECTING" && row.event.ideaPhase !== "VOTING") return no("Ideas are locked once voting closes.");
 
   const fields = readInput(input);
   if (!fields.title || !fields.pitch) return no("An idea needs a title and a description.");

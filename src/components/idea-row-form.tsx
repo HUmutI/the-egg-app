@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent } from "react";
+import { useActionState, useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { IdeaFormState } from "@/app/events/[slug]/idea-actions";
 import { ConfirmButton } from "@/components/confirm-button";
 import { takeDownIdea } from "@/app/events/[slug]/idea-actions";
@@ -23,6 +23,8 @@ export function IdeaRowForm({
   limits,
   who,
   number,
+  canDelete = true,
+  trailing,
 }: {
   action: (prev: IdeaFormState, formData: FormData) => Promise<IdeaFormState>;
   eventId: string;
@@ -30,6 +32,10 @@ export function IdeaRowForm({
   limits: RowLimits;
   who: string;
   number: number | null;
+  /** Taking the row down is for the collecting phase only. */
+  canDelete?: boolean;
+  /** What sits in the last cell besides the status: the like count while the vote is on. */
+  trailing?: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const formId = `idea-row-${idea?.id ?? "new"}`;
@@ -153,12 +159,15 @@ export function IdeaRowForm({
       <div className="flex flex-col items-end gap-1.5 self-start sm:justify-self-end">
         {idea ? (
           <>
-            <form action={takeDownIdea}>
-              <input type="hidden" name="ideaId" value={idea.id} />
-              <ConfirmButton className="btn btn--ghost btn--xs btn--tomato" question={`Take “${idea.title}” down?`}>
-                take down
-              </ConfirmButton>
-            </form>
+            {trailing}
+            {canDelete && (
+              <form action={takeDownIdea}>
+                <input type="hidden" name="ideaId" value={idea.id} />
+                <ConfirmButton className="btn btn--ghost btn--xs btn--tomato" question={`Take “${idea.title}” down?`}>
+                  take down
+                </ConfirmButton>
+              </form>
+            )}
             {status && (
               <span className={`text-right ${state?.error ? "font-mono text-[10px] text-tomato" : NOTE}`} role={state?.error ? "alert" : undefined}>
                 {status}

@@ -2,7 +2,8 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import type { TeamMember } from "@/lib/team";
 
-function Avatar({ m, size }: { m: TeamMember; size: number }) {
+/** One person's egg-shaped picture, their initial when they have none. */
+export function Avatar({ m, size }: { m: Pick<TeamMember, "name" | "avatar">; size: number }) {
   const cls =
     "shrink-0 rounded-[50%_50%_50%_50%/60%_60%_40%_40%] border border-ink bg-lav object-cover";
   if (m.avatar) {

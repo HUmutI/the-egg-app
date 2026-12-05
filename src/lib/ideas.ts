@@ -49,6 +49,8 @@ export interface IdeaRound {
   /** The idea whose team the viewer is on, if any. */
   myIdeaId: string | null;
   myIdeaCount: number;
+  /** The viewer as the sheet names them (the empty row is theirs), if signed in. */
+  me: { name: string; avatar: string | null } | null;
   voterCount: number;
   voteCount: number;
 }
@@ -104,7 +106,7 @@ export async function loadIdeaRound(
   // The vote cap and the counts only ever look at ideas that are still up.
   const live = new Set(rows.filter((r) => !r.idea.hidden).map((r) => r.idea.id));
 
-  const [voteRows, memberRows] = await Promise.all([
+  const [voteRows, memberRows, meRows] = await Promise.all([
     ids.length > 0
       ? db.select({ ideaId: ideaVotes.ideaId, userId: ideaVotes.userId }).from(ideaVotes).where(inArray(ideaVotes.ideaId, ids))
       : Promise.resolve([]),
@@ -122,7 +124,15 @@ export async function loadIdeaRound(
       .innerJoin(users, eq(ideaMembers.userId, users.id))
       .where(eq(ideaMembers.eventId, event.id))
       .orderBy(asc(ideaMembers.joinedAt)),
+    userId
+      ? db
+          .select({ name: users.name, avatarUrl: users.avatarUrl, customAvatarUrl: users.customAvatarUrl })
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1)
+      : Promise.resolve([]),
   ]);
+  const me = meRows[0] ? { name: meRows[0].name, avatar: meRows[0].customAvatarUrl ?? meRows[0].avatarUrl ?? null } : null;
 
   const votes = new Map<string, number>();
   const mine = new Set<string>();
@@ -177,6 +187,7 @@ export async function loadIdeaRound(
     votesLeft: Math.max(0, event.ideaVotesEach - mine.size),
     myIdeaId,
     myIdeaCount: userId ? rows.filter((r) => r.idea.authorId === userId).length : 0,
+    me,
     voterCount: voters.size,
     voteCount,
   };

@@ -8,6 +8,7 @@ import { HeartButton } from "@/components/heart-button";
 import { IdeaRowForm } from "@/components/idea-row-form";
 import { IDEA_ROW as ROW } from "@/lib/idea-sheet";
 import { LiveRefresh } from "@/components/live-refresh";
+import { Avatar } from "@/components/team-avatars";
 import { IDEA_LIMITS, rankIdeas, type EventRow, type IdeaRound as Round, type IdeaView } from "@/lib/ideas";
 
 const STEPS = [
@@ -71,12 +72,22 @@ function SignIn({ children, className = "btn btn--ghost btn--xs" }: { children: 
   );
 }
 
+/** The "who" cell: the author's picture from their egg profile and their full name, wrapping at spaces. */
+function Who({ name, avatar }: { name: string; avatar: string | null }) {
+  return (
+    <span className="flex min-w-0 items-start gap-1.5" title={name}>
+      <Avatar m={{ name, avatar }} size={18} />
+      <span className="min-w-0 break-words leading-[18px]">{name}</span>
+    </span>
+  );
+}
+
 /** The static cells of a row: who, the idea, the line, the needs. */
-function Cells({ idea, mine }: { idea: IdeaView; mine: boolean }) {
+function Cells({ idea }: { idea: IdeaView }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 sm:contents">
-      <span className={`order-2 truncate ${NOTE} sm:order-none sm:pt-1`} title={idea.author.name}>
-        {mine ? "you" : idea.author.name}
+      <span className={`order-2 min-w-0 ${NOTE} sm:order-none`}>
+        <Who name={idea.author.name} avatar={idea.author.avatar} />
       </span>
       <span className="order-1 font-display text-[15px] font-medium leading-snug [overflow-wrap:anywhere] sm:order-none">
         {idea.title}
@@ -193,7 +204,7 @@ export function IdeaRound({
           eventId={event.id}
           idea={idea}
           limits={IDEA_LIMITS}
-          who="you"
+          who={<Who name={idea.author.name} avatar={idea.author.avatar} />}
           number={n}
           canDelete={phase === "COLLECTING"}
           trailing={voting ? <Likes idea={idea} mine phase={phase} userId={userId} spent={spent} /> : undefined}
@@ -203,7 +214,7 @@ export function IdeaRound({
     return (
       <li key={idea.id} className={`${ROW} ${mine ? "bg-yolk/10" : ""}`}>
         <span className="pt-0.5 font-mono text-xs text-ink-2 tabular-nums">{n}</span>
-        <Cells idea={idea} mine={mine} />
+        <Cells idea={idea} />
         <div className="flex flex-col items-end gap-1.5 self-start sm:justify-self-end">
           <Likes idea={idea} mine={mine} phase={phase} userId={userId} spent={spent} />
           {admin && (
@@ -301,7 +312,15 @@ export function IdeaRound({
 
           {rows.map((idea, i) => row(idea, i + 1))}
 
-          {canAdd && <IdeaRowForm action={saveIdea} eventId={event.id} limits={IDEA_LIMITS} who="you" number={null} />}
+          {canAdd && (
+            <IdeaRowForm
+              action={saveIdea}
+              eventId={event.id}
+              limits={IDEA_LIMITS}
+              who={round.me ? <Who name={round.me.name} avatar={round.me.avatar} /> : "you"}
+              number={null}
+            />
+          )}
           {phase === "COLLECTING" && userId && !canAdd && (
             <li className="px-4 py-3 text-center text-sm text-ink-2">That&rsquo;s plenty for one Sunday. Take one down to add another.</li>
           )}

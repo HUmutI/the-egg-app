@@ -117,9 +117,7 @@ export default async function EventPage({
       : ideasLive || event.pitchPhase === "NOT_STARTED"
         ? "ideas"
         : "info";
-  // On the sheet the page gets out of the way: one line of title, the tabs, the rows.
-  const focus = tab === "ideas";
-
+  
   const { userId } = await auth();
   if (userId) await ensureUser();
 
@@ -202,33 +200,44 @@ export default async function EventPage({
     <div className="flex min-h-screen flex-col bg-butter text-ink">
       <SiteHeader />
 
-      <main className={`mx-auto w-full max-w-3xl flex-1 px-[clamp(16px,4vw,56px)] ${focus ? "py-8 sm:py-10" : "py-12 sm:py-16"}`}>
-        {focus && (
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 className="font-display text-[clamp(24px,3.4vw,32px)] font-medium leading-none">{event.title}</h1>
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-2">
-              {formatDate(event.startsAt)}
-              {theme ? ` · ${theme.name}` : ""}
-            </p>
-          </div>
-        )}
-        {!focus && (
+      <main className="mx-auto w-full max-w-3xl flex-1 px-[clamp(16px,4vw,56px)] py-8 sm:py-10">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 className="font-display text-[clamp(24px,3.4vw,32px)] font-medium leading-none">{event.title}</h1>
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-2">
+            {formatDate(event.startsAt)}
+            {theme ? ` · ${theme.name}` : ""}
+          </p>
+        </div>
+
+        <nav aria-label="event sections" className="mt-6 flex gap-6 border-b border-ink-3 font-sans text-sm font-medium">
+          {tabs.map((t) => (
+            <Link
+              key={t.key}
+              href={`/events/${slug}?tab=${t.key}`}
+              aria-current={t.key === tab ? "page" : undefined}
+              scroll={false}
+              className={`tab flex items-center gap-1.5 ${t.key === tab ? "is-active" : ""}`}
+            >
+              {t.label}
+              {t.count ? (
+                <span className="rounded-full bg-ink px-1.5 py-px font-mono text-[10px] text-cream">
+                  {t.count}
+                </span>
+              ) : null}
+            </Link>
+          ))}
+        </nav>
+
+        {tab === "info" && (
         <>
         <Reveal>
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-2">
-              {formatDate(event.startsAt)}
-            </p>
-            <Chip tone="ghost">Nº {String(event.number).padStart(3, "0")}</Chip>
-          </div>
-          <h1 className="mt-3 font-display text-[clamp(36px,6.4vw,60px)] font-medium leading-[1.02]">
-            <WordReveal>{event.title}</WordReveal>
-          </h1>
           {event.tagline && (
-            <p className="hand mt-2 text-2xl sm:text-3xl">{event.tagline}</p>
+            <p className="hand mt-8 text-3xl sm:text-4xl">
+              <WordReveal>{event.tagline}</WordReveal>
+            </p>
           )}
           {event.description && (
-            <p className="mt-5 max-w-xl text-lg text-ink-2">{event.description}</p>
+            <p className="mt-4 max-w-xl text-lg text-ink-2">{event.description}</p>
           )}
         </Reveal>
 
@@ -306,26 +315,6 @@ export default async function EventPage({
         </div>
         </>
         )}
-
-        <nav aria-label="event sections" className={`flex gap-6 border-b border-ink-3 font-sans text-sm font-medium ${focus ? "mt-6" : "mt-10 sm:mt-14"}`}>
-          {tabs.map((t) => (
-            <Link
-              key={t.key}
-              href={`/events/${slug}?tab=${t.key}`}
-              aria-current={t.key === tab ? "page" : undefined}
-              scroll={false}
-              className={`tab flex items-center gap-1.5 ${t.key === tab ? "is-active" : ""}`}
-            >
-              {t.label}
-              {t.count ? (
-                <span className="rounded-full bg-ink px-1.5 py-px font-mono text-[10px] text-cream">
-                  {t.count}
-                </span>
-              ) : null}
-            </Link>
-          ))}
-        </nav>
-
         {tab === "info" && (
           <section className="mt-10 grid grid-cols-1 gap-12 md:grid-cols-[1fr_1.15fr]">
             <div className="space-y-7">

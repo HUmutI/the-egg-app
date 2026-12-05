@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SignInButton } from "@clerk/nextjs";
 import { saveIdea, voteIdea } from "@/app/events/[slug]/idea-actions";
-import { setIdeaRoundPhase } from "@/app/admin/events/[slug]/actions";
+import { deleteIdeaAction, setIdeaRoundPhase } from "@/app/admin/events/[slug]/actions";
+import { TwoTapDelete } from "@/components/two-tap-delete";
 import { HeartButton } from "@/components/heart-button";
 import { IdeaRowForm } from "@/components/idea-row-form";
 import { IDEA_ROW as ROW } from "@/lib/idea-sheet";
@@ -203,8 +204,14 @@ export function IdeaRound({
       <li key={idea.id} className={`${ROW} ${mine ? "bg-yolk/10" : ""}`}>
         <span className="pt-0.5 font-mono text-xs text-ink-2 tabular-nums">{n}</span>
         <Cells idea={idea} mine={mine} />
-        <div className="self-start sm:justify-self-end">
+        <div className="flex flex-col items-end gap-1.5 self-start sm:justify-self-end">
           <Likes idea={idea} mine={mine} phase={phase} userId={userId} spent={spent} />
+          {admin && (
+            <form action={deleteIdeaAction}>
+              <input type="hidden" name="ideaId" value={idea.id} />
+              <TwoTapDelete />
+            </form>
+          )}
         </div>
       </li>
     );

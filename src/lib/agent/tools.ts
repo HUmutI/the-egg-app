@@ -60,7 +60,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "list_ideas",
     description:
-      "The morning idea round of the current Sunday: its phase and the ideas up (title, pitch, notes, the owner's name). Once teams form: which ideas are through, how many sit at each and how many seats are left. Vote counts appear only after voting closes.",
+      "The morning idea round of the current Sunday: its phase and the ideas up (title, pitch, notes, the owner's name). Once voting is open the likes come too, most liked first. Teams form in the room after the owners pitch, not in the app.",
     input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
     strict: true,
   },

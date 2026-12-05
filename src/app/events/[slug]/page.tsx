@@ -20,6 +20,7 @@ import { HeartButton } from "@/components/heart-button";
 import { SignInButton } from "@clerk/nextjs";
 import { getTeams } from "@/lib/team";
 import { ensureUser } from "@/lib/users";
+import { isAdmin } from "@/lib/admin";
 import { applyToEvent, toggleLike } from "./actions";
 
 export const revalidate = 30;
@@ -376,7 +377,13 @@ export default async function EventPage({
         )}
 
         {tab === "ideas" && ideaRound && (
-          <IdeaRound event={event} round={ideaRound} userId={userId} sort={sp.sort === "likes" ? "likes" : "order"} />
+          <IdeaRound
+            event={event}
+            round={ideaRound}
+            userId={userId}
+            sort={sp.sort === "likes" ? "likes" : "order"}
+            admin={isAdmin(userId)}
+          />
         )}
 
         {tab === "projects" && (

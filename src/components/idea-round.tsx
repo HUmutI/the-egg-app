@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SignInButton } from "@clerk/nextjs";
 import { saveIdea, voteIdea } from "@/app/events/[slug]/idea-actions";
+import { setIdeaRoundPhase } from "@/app/admin/events/[slug]/actions";
 import { HeartButton } from "@/components/heart-button";
 import { IdeaRowForm } from "@/components/idea-row-form";
 import { IDEA_ROW as ROW } from "@/lib/idea-sheet";
@@ -18,6 +19,13 @@ const EGG = "rounded-[50%_50%_50%_50%/60%_60%_40%_40%]";
 const NOTE = "font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2";
 
 export type IdeaSort = "order" | "likes";
+
+/** The host's buttons on the public sheet: the round's phases, in order. */
+const HOST_STEPS = [
+  { phase: "COLLECTING", label: "open ideas" },
+  { phase: "VOTING", label: "open voting" },
+  { phase: "LOCKED", label: "close voting · results" },
+] as const;
 
 function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
@@ -136,11 +144,14 @@ export function IdeaRound({
   round,
   userId,
   sort,
+  admin = false,
 }: {
   event: EventRow;
   round: Round;
   userId: string | null;
   sort?: IdeaSort;
+  /** A host: gets the phase buttons right here, above the sheet. */
+  admin?: boolean;
 }) {
   const phase = event.ideaPhase;
   const closed = phase === "TEAMS" || phase === "LOCKED";
@@ -202,6 +213,27 @@ export function IdeaRound({
   return (
     <section className="mt-8">
       {live && <LiveRefresh every={voting ? 10000 : 15000} />}
+
+      {admin && (
+        <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-ink bg-butter px-3 py-2.5 sm:px-4">
+          <span className={`${NOTE} mr-1`}>host</span>
+          {HOST_STEPS.map((s) => {
+            const now = event.ideaPhase === s.phase || (s.phase === "LOCKED" && closed);
+            return (
+              <form key={s.phase} action={setIdeaRoundPhase}>
+                <input type="hidden" name="eventId" value={event.id} />
+                <input type="hidden" name="ideaPhase" value={s.phase} />
+                <button type="submit" disabled={now} className={`btn btn--xs ${now ? "" : "btn--ghost"}`}>
+                  {s.label}
+                </button>
+              </form>
+            );
+          })}
+          <Link href={`/admin/events/${event.slug}#ideas`} className="ml-auto font-mono text-[11px] text-ink-2 underline underline-offset-4">
+            admin page →
+          </Link>
+        </div>
+      )}
 
       <ol className="grid grid-cols-3 gap-1 sm:gap-2" aria-label="idea round phases">
         {STEPS.map((s, i) => {

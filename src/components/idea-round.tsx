@@ -36,7 +36,7 @@ function copy(event: EventRow, round: Round): { title: string; body: string } {
     case "COLLECTING":
       return {
         title: "Ideas are open.",
-        body: `Add a row: a title and what it is, up to ${IDEA_LIMITS.perPerson} each. No idea is fine too; most of the room joins someone else's.`,
+        body: "Add a row: a title and what it is. No idea is fine too; most of the room joins someone else's.",
       };
     case "VOTING":
       return {
@@ -296,9 +296,7 @@ export function IdeaRound({
 
           {canAdd && <IdeaRowForm action={saveIdea} eventId={event.id} limits={IDEA_LIMITS} who="you" number={null} />}
           {phase === "COLLECTING" && userId && !canAdd && (
-            <li className="px-4 py-3 text-center text-sm text-ink-2">
-              That&rsquo;s your {IDEA_LIMITS.perPerson}. Take one down to add another.
-            </li>
+            <li className="px-4 py-3 text-center text-sm text-ink-2">That&rsquo;s plenty for one Sunday. Take one down to add another.</li>
           )}
 
           {round.ideas.length === 0 && !canAdd && (
@@ -319,11 +317,7 @@ export function IdeaRound({
               {plural(round.voteCount, "like")} from {plural(round.voterCount, "person", "people")}
             </span>
           )}
-          {phase === "COLLECTING" && userId && (
-            <span>
-              {round.myIdeaCount} of {IDEA_LIMITS.perPerson} yours
-            </span>
-          )}
+          {phase === "COLLECTING" && userId && round.myIdeaCount > 0 && <span>{plural(round.myIdeaCount, "idea")} yours</span>}
         </p>
       </div>
 

@@ -249,7 +249,7 @@ export async function addIdea(eventId: string, userId: string, input: IdeaInput)
     .where(and(eq(ideas.eventId, eventId), eq(ideas.authorId, userId)));
   // A second tap on a slow connection sends the same idea twice: once is enough.
   if (mine.some((i) => i.title === fields.title)) return ok;
-  if (mine.length >= IDEA_LIMITS.perPerson) return no(`${IDEA_LIMITS.perPerson} ideas each. Take one down to add another.`);
+  if (mine.length >= IDEA_LIMITS.perPerson) return no("That's plenty for one Sunday. Take one down to add another.");
 
   await db.insert(ideas).values({ eventId, authorId: userId, ...fields });
   return ok;

@@ -34,7 +34,7 @@ function copy(event: EventRow, round: Round, through: number): { title: string; 
     case "VOTING":
       return {
         title: "Voting is open.",
-        body: `${plural(event.ideaVotesEach, "like")} each, one per idea, never your own. The top ${event.ideaPicks} become the teams.`,
+        body: `${plural(event.ideaVotesEach, "like")} each, one per idea, never your own. The top ${event.ideaPicks} go through; their owners pitch and teams form in the room.`,
       };
     case "TEAMS":
     case "LOCKED":

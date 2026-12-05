@@ -77,11 +77,11 @@ function Cells({ idea, mine }: { idea: IdeaView; mine: boolean }) {
       <span className={`order-2 truncate ${NOTE} sm:order-none sm:pt-1`} title={idea.author.name}>
         {mine ? "you" : idea.author.name}
       </span>
-      <span className="order-1 font-display text-[14px] font-medium leading-snug [overflow-wrap:anywhere] sm:order-none">
+      <span className="order-1 font-display text-[15px] font-medium leading-snug [overflow-wrap:anywhere] sm:order-none">
         {idea.title}
       </span>
-      <span className="order-3 whitespace-pre-line text-[12.5px] leading-[1.4] text-ink-2 [overflow-wrap:anywhere] sm:order-none sm:text-ink">{idea.pitch}</span>
-      <span className="order-4 whitespace-pre-line text-[12.5px] leading-[1.4] text-ink-2 [overflow-wrap:anywhere] sm:order-none">
+      <span className="order-3 whitespace-pre-line text-[13.5px] leading-[1.4] text-ink-2 [overflow-wrap:anywhere] sm:order-none sm:text-ink">{idea.pitch}</span>
+      <span className="order-4 whitespace-pre-line text-[13.5px] leading-[1.4] text-ink-2 [overflow-wrap:anywhere] sm:order-none">
         {idea.needs ? (
           <>
             <span className="sm:hidden">notes · </span>

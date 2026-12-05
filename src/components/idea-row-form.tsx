@@ -122,7 +122,7 @@ export function IdeaRowForm({
           onInput={grew}
           onKeyDown={enterSubmits}
           ref={fit}
-          className={`${CELL} order-1 font-display text-[14px] font-medium sm:order-none`}
+          className={`${CELL} order-1 font-display text-[15.5px] font-medium sm:order-none`}
           aria-label="project title"
         />
         <textarea
@@ -137,7 +137,7 @@ export function IdeaRowForm({
           onInput={grew}
           onKeyDown={enterSubmits}
           ref={fit}
-          className={`${CELL} order-3 text-[12.5px] sm:order-none`}
+          className={`${CELL} order-3 text-[14px] sm:order-none`}
           aria-label="project description"
         />
         <textarea
@@ -151,7 +151,7 @@ export function IdeaRowForm({
           onInput={grew}
           onKeyDown={enterSubmits}
           ref={fit}
-          className={`${CELL} order-4 text-[12.5px] sm:order-none`}
+          className={`${CELL} order-4 text-[14px] sm:order-none`}
           aria-label="notes"
         />
       </div>

@@ -317,33 +317,35 @@ em.font-display {
   outline: none;
 }
 
-/* a cell of the idea sheet: no box, a dashed underline that firms up when you type in it */
-.cell {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  border-bottom: 1.5px dashed var(--ink-3);
-  border-radius: 0;
-  background: transparent;
-  padding: 4px 0 5px;
-  font: inherit;
-  line-height: 1.35;
-  color: inherit;
-  outline: none;
-  resize: none;
-  overflow: hidden;
-  field-sizing: content;
-  display: block;
-  overflow-wrap: normal;
-  word-break: normal;
-  transition: border-color 0.2s;
-}
-.cell::placeholder {
-  color: var(--ink-3);
-}
-.cell:focus {
-  border-bottom-style: solid;
-  border-bottom-color: var(--ink);
+@layer components {
+  /* a cell of the idea sheet: no box, a dashed underline that firms up when you type in it */
+  .cell {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    border-bottom: 1.5px dashed var(--ink-3);
+    border-radius: 0;
+    background: transparent;
+    padding: 4px 0 5px;
+    font: inherit;
+    line-height: 1.35;
+    color: inherit;
+    outline: none;
+    resize: none;
+    overflow: hidden;
+    field-sizing: content;
+    display: block;
+    overflow-wrap: normal;
+    word-break: normal;
+    transition: border-color 0.2s;
+  }
+  .cell::placeholder {
+    color: var(--ink-3);
+  }
+  .cell:focus {
+    border-bottom-style: solid;
+    border-bottom-color: var(--ink);
+  }
 }
 
 /* ── tabs ── */

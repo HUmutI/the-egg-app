@@ -20,10 +20,7 @@ const STEPS = [
   { key: "LOCKED", label: "results" },
 ] as const;
 
-const EGG = "rounded-[50%_50%_50%_50%/60%_60%_40%_40%]";
 const NOTE = "font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2";
-
-export type IdeaSort = "order" | "likes";
 
 /** The host's buttons on the public sheet: the round's phases, in order. */
 const HOST_STEPS = [
@@ -114,7 +111,26 @@ function Cells({ idea }: { idea: IdeaView }) {
   );
 }
 
-/** The last cell: the like count, and the button when there's one to press. */
+/** A heart, filled (a like you still have) or outlined (one you've given). */
+function Heart({ filled }: { filled: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`h-[18px] w-[18px] ${filled ? "text-tomato" : "text-ink-3"}`} aria-hidden="true">
+      <path
+        d="M12 20.5s-7.5-4.55-9.2-9.3C1.7 8 3.6 4.5 7.1 4.5c2.1 0 3.6 1.2 4.9 2.9 1.3-1.7 2.8-2.9 4.9-2.9 3.5 0 5.4 3.5 4.3 6.7-1.7 4.75-9.2 9.3-9.2 9.3z"
+        fill={filled ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth={1.6}
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/**
+ * The last cell. While voting is on it holds only the button: no counts
+ * anywhere, so nobody likes what's already winning. Once voting closes it
+ * shows each idea's likes.
+ */
 function Likes({
   idea,
   mine,
@@ -129,26 +145,26 @@ function Likes({
   spent: boolean;
 }) {
   if (phase === "COLLECTING" || phase === "NOT_STARTED") return null;
-  if (phase !== "VOTING" || mine) {
+  if (phase !== "VOTING") {
     return (
       <span className={`inline-flex items-center gap-1 font-mono text-sm tabular-nums ${idea.votedByMe ? "text-tomato" : ""}`}>
         <span aria-hidden="true">♥</span> {idea.votes}
-        {mine && phase === "VOTING" && <span className={`ml-1 ${NOTE}`}>yours</span>}
       </span>
     );
   }
-  if (!userId) return <SignIn className="btn btn--ghost btn--xs btn--tomato min-w-[64px]">♥ {idea.votes}</SignIn>;
+  if (mine) return <span className={NOTE}>yours</span>;
+  if (!userId) return <SignIn className="btn btn--ghost btn--xs btn--tomato min-w-[64px]">♥ like</SignIn>;
   if (spent && !idea.votedByMe) {
     return (
       <span className="btn btn--ghost btn--xs is-off min-w-[64px]" title="Take a like back to move it here">
-        ♥ {idea.votes}
+        ♥ like
       </span>
     );
   }
   return (
     <form action={voteIdea}>
       <input type="hidden" name="ideaId" value={idea.id} />
-      <HeartButton count={idea.votes} liked={idea.votedByMe} />
+      <HeartButton liked={idea.votedByMe} />
     </form>
   );
 }
@@ -162,14 +178,12 @@ export function IdeaRound({
   event,
   round,
   userId,
-  sort,
   admin = false,
   timer = null,
 }: {
   event: EventRow;
   round: Round;
   userId: string | null;
-  sort?: IdeaSort;
   /** A host: gets the phase buttons right here, above the sheet. */
   admin?: boolean;
   /** The round's clock, when the page read it. */
@@ -183,10 +197,9 @@ export function IdeaRound({
   const voting = phase === "VOTING";
   const spent = round.votesLeft === 0;
 
-  // Rows go up in order; once the likes are in they read by likes. While the
-  // vote is on, either (the projector wants the ranking, a phone wants rows
-  // that stay put).
-  const byLikes = closed || (voting && sort === "likes");
+  // Rows run in the order they went up until voting closes, then by likes.
+  // Never ranked while the vote is on: the order would give the counts away.
+  const byLikes = closed;
   // Each row keeps its number from the list everyone sees, so "number 12" is
   // the same idea on every phone.
   const rows = (byLikes ? rankIdeas(round.ideas) : round.ideas).map((idea, i) => ({ idea, n: i + 1 }));
@@ -203,7 +216,6 @@ export function IdeaRound({
   const rest = closed ? others.slice(event.ideaPicks) : [];
   const clock = live && timer?.msLeft != null ? timer.msLeft : null;
   const head = copy(event, round);
-  const tab = `/events/${event.slug}?tab=ideas`;
 
   const HEAD = "font-mono text-[11.5px] uppercase tracking-[0.14em] text-ink";
   const columns = (
@@ -309,15 +321,20 @@ export function IdeaRound({
         </div>
 
         <div className="flex flex-col items-start gap-3 sm:items-end">
-          {clock !== null && <IdeaCountdown msLeft={clock} label={voting ? "voting closes in" : "ideas close in"} />}
+          {clock !== null && (
+            <IdeaCountdown msLeft={clock} label={voting ? "voting closes in" : "ideas close in"} phase={voting ? "voting" : "ideas"} />
+          )}
+          {/* Your likes: a filled heart for each one you still have, an outline for each you've given. */}
           {voting && userId && (
-            <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.15em] text-ink-2">
-              <span className="flex items-center gap-1" aria-hidden="true">
+            <p className="flex items-center gap-2.5">
+              <span className="flex items-center gap-0.5">
                 {Array.from({ length: event.ideaVotesEach }, (_, i) => (
-                  <span key={i} className={`block h-4 w-3.5 border border-ink ${EGG} ${i < round.myVotes ? "bg-tomato" : "bg-cream"}`} />
+                  <Heart key={i} filled={i < round.votesLeft} />
                 ))}
               </span>
-              <span>{spent ? "all your likes are in" : `${plural(round.votesLeft, "like")} left`}</span>
+              <span className="text-sm font-medium text-ink">
+                {spent ? `All ${event.ideaVotesEach} likes given` : `${round.votesLeft} of ${event.ideaVotesEach} likes left`}
+              </span>
             </p>
           )}
           {voting && !userId && <SignIn className="btn btn--xs">sign in to like</SignIn>}
@@ -330,19 +347,7 @@ export function IdeaRound({
         </div>
       </div>
 
-      {voting && round.ideas.length > 1 && (
-        <p className="mt-5 flex items-center gap-3 font-mono text-[11px] text-ink-2">
-          <span className="uppercase tracking-[0.12em]">rows</span>
-          <Link href={tab} scroll={false} className={`underline-offset-4 ${!byLikes ? "text-ink underline" : "hover:underline"}`}>
-            in order
-          </Link>
-          <Link href={`${tab}&sort=likes`} scroll={false} className={`underline-offset-4 ${byLikes ? "text-ink underline" : "hover:underline"}`}>
-            by likes
-          </Link>
-        </p>
-      )}
-
-      <div className={`${voting && round.ideas.length > 1 ? "mt-2" : "mt-5"} overflow-hidden rounded-xl border border-ink bg-cream`}>
+      <div className="mt-5 overflow-hidden rounded-xl border border-ink bg-cream">
         <ol className="divide-y divide-ink-3/70">
           {columns}
 
@@ -388,7 +393,8 @@ export function IdeaRound({
 
         <p className={`flex flex-wrap justify-between gap-x-4 border-t border-ink bg-butter px-3 py-2 sm:px-4 ${NOTE}`}>
           <span>{plural(round.ideas.length, "idea")}</span>
-          {phase !== "COLLECTING" && phase !== "NOT_STARTED" && (
+          {voting && <span>{plural(round.voterCount, "person", "people")} voted so far</span>}
+          {closed && (
             <span>
               {plural(round.voteCount, "like")} from {plural(round.voterCount, "person", "people")}
             </span>

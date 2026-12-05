@@ -60,7 +60,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "list_ideas",
     description:
-      "The morning idea round of the current Sunday: its phase and the ideas up (title, pitch, notes, the owner's name). Once voting is open the likes come too, most liked first. Teams form in the room after the owners pitch, not in the app.",
+      "The morning idea round of the current Sunday: its phase and the ideas up (title, pitch, notes, the owner's name). Once voting has closed the likes come too, most liked first; while it's open they stay hidden. Teams form in the room after the owners pitch, not in the app.",
     input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
     strict: true,
   },
@@ -157,8 +157,9 @@ async function listIdeasTool() {
   if (event.ideaPhase === "NOT_STARTED") return { ...base, note: "The idea round hasn't started; it opens when the doors do.", ideas: [] };
 
   const round = await loadIdeaRound(event, null);
-  // Likes show once voting is on; most liked first from then on. Teams form in the room, not here.
-  const likesShown = event.ideaPhase !== "COLLECTING";
+  // Likes show once voting has closed, most liked first; while it's open nobody sees them, the
+  // agent included, so nobody likes what's already winning. Teams form in the room, not here.
+  const likesShown = event.ideaPhase === "TEAMS" || event.ideaPhase === "LOCKED";
   const ideas = likesShown ? round.ideas.slice().sort((a, b) => b.votes - a.votes) : round.ideas;
   return {
     ...base,
@@ -167,7 +168,7 @@ async function listIdeasTool() {
       event.ideaPhase === "COLLECTING"
         ? "Ideas are being collected; anyone signed in can add a row on the ideas tab."
         : event.ideaPhase === "VOTING"
-          ? `Voting is open: ${event.ideaVotesEach} likes each, never your own, on the ideas tab.`
+          ? `Voting is open: ${event.ideaVotesEach} likes each, never your own, on the ideas tab. The counts stay hidden until it closes.`
           : "Voting is closed; the owners of the most liked ideas pitch and teams form in the room.",
     ideas: ideas.map((i) => ({
       title: i.title,

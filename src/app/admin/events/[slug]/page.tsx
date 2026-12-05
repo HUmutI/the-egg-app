@@ -248,7 +248,11 @@ export default async function AdminEventPage({ params }: PageProps<"/admin/event
               </p>
             </div>
             {live && timer.msLeft !== null && (
-              <IdeaCountdown msLeft={timer.msLeft} label={event.ideaPhase === "VOTING" ? "voting closes in" : "ideas close in"} />
+              <IdeaCountdown
+                msLeft={timer.msLeft}
+                label={event.ideaPhase === "VOTING" ? "voting closes in" : "ideas close in"}
+                phase={event.ideaPhase === "VOTING" ? "voting" : "ideas"}
+              />
             )}
           </div>
 

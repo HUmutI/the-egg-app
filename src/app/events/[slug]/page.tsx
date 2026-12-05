@@ -383,7 +383,6 @@ export default async function EventPage({
             event={event}
             round={ideaRound}
             userId={userId}
-            sort={sp.sort === "likes" ? "likes" : "order"}
             admin={isAdmin(userId)}
             timer={ideaTimer}
           />

@@ -5,12 +5,13 @@ import { useFormStatus } from "react-dom";
 /**
  * The vote button. Locks while the action runs so a second tap on a slow
  * phone connection doesn't take the heart straight back, and shows the
- * optimistic count meanwhile.
+ * optimistic count meanwhile. Without a `count` it says "like" or "liked"
+ * instead: the idea round keeps its numbers hidden until voting closes.
  */
-export function HeartButton({ count, liked }: { count: number; liked: boolean }) {
+export function HeartButton({ count, liked }: { count?: number; liked: boolean }) {
   const { pending } = useFormStatus();
-  const shown = pending ? (liked ? count - 1 : count + 1) : count;
   const on = pending ? !liked : liked;
+  const shown = count === undefined ? (on ? "liked" : "like") : pending ? (liked ? count - 1 : count + 1) : count;
   return (
     <button
       type="submit"

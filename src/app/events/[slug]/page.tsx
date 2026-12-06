@@ -204,12 +204,21 @@ export default async function EventPage({
       <SiteHeader />
 
       <main className={`mx-auto w-full flex-1 px-[clamp(16px,4vw,56px)] py-8 sm:py-10 ${tab === "ideas" ? "max-w-[1320px]" : "max-w-3xl"}`}>
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h1 className="font-display text-[clamp(24px,3.4vw,32px)] font-medium leading-none">{event.title}</h1>
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-2">
-            {formatDate(event.startsAt)}
-            {theme ? ` · ${theme.name}` : ""}
-          </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <h1 className="font-display text-[clamp(24px,3.4vw,32px)] font-medium leading-none">{event.title}</h1>
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-2">
+              {formatDate(event.startsAt)}
+              {theme ? ` · ${theme.name}` : ""}
+            </p>
+          </div>
+          {/* While submissions are open the one thing to do on this page sits
+              at the top, on every tab: the room has to find it in a hurry. */}
+          {event.pitchPhase === "SUBMISSIONS_OPEN" || event.pitchPhase === "VOTING" ? (
+            <Link href="/projects/new" className="btn sm:ml-auto">
+              {SUBMIT_LABEL[event.pitchPhase]}
+            </Link>
+          ) : null}
         </div>
 
         <nav aria-label="event sections" className="mt-6 flex gap-6 border-b border-ink-3 font-sans text-sm font-medium">

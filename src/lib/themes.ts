@@ -8,7 +8,7 @@ export type EventTheme = {
   blurb: string;
   sponsor?: { name: string; url: string };
   /** which art sits beside it; none draws a plain egg */
-  art?: "diffusion";
+  art?: "diffusion" | "robot";
 };
 
 export const EVENT_THEMES: Record<string, EventTheme> = {
@@ -17,6 +17,12 @@ export const EVENT_THEMES: Record<string, EventTheme> = {
     blurb: "Images, video, sound, 3D, and whatever a model can help you make.",
     sponsor: { name: "fal.ai", url: "https://fal.ai" },
     art: "diffusion",
+  },
+  "the-egg-004": {
+    name: "physical AI",
+    blurb: "Robots, sensors, cameras, and whatever a model can do once it has a body.",
+    sponsor: { name: "e2vc", url: "https://e2.vc" },
+    art: "robot",
   },
 };
 

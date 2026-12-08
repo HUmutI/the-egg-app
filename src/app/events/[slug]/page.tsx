@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ProjectCard, Chip } from "@/components/project-card";
 import { HandEgg } from "@/components/hand-egg";
 import { EggDiffusion } from "@/components/egg-diffusion";
+import { EggRobot } from "@/components/egg-robot";
 import { themeOf } from "@/lib/themes";
 import { IdeaRound } from "@/components/idea-round";
 import { countIdeas, loadIdeaRound } from "@/lib/ideas";
@@ -110,13 +111,12 @@ export default async function EventPage({
   // teams are locked) who is building what. It must not change under someone
   // watching the page when the hosts lock the teams.
   const ideasLive = event.pitchPhase === "NOT_STARTED" && event.ideaPhase !== "NOT_STARTED";
-  // The Sunday that hasn't happened yet opens on the sheet too, before the
-  // round starts: that is what the link in the group chat is for. (A Sunday
-  // that's been has a pitch phase past NOT_STARTED.)
+  // Before the round starts there is nothing to do on the sheet yet, so a
+  // Sunday that's still coming up opens on what it is and how to apply.
   const tab =
     sp.tab === "info" || sp.tab === "ideas" || sp.tab === "projects" || sp.tab === "pitch"
       ? sp.tab
-      : ideasLive || event.pitchPhase === "NOT_STARTED"
+      : ideasLive
         ? "ideas"
         : "info";
   
@@ -214,12 +214,14 @@ export default async function EventPage({
           </div>
           {/* While submissions are open the one thing to do on this page sits
               at the top, on every tab: the room has to find it in a hurry.
-              Before the day, that one thing is applying for a seat. */}
+              Before the day, that one thing is applying for a seat (the info
+              tab has its own button, beside the theme). */}
           {event.pitchPhase === "SUBMISSIONS_OPEN" || event.pitchPhase === "VOTING" ? (
             <Link href="/projects/new" className="btn sm:ml-auto">
               {SUBMIT_LABEL[event.pitchPhase]}
             </Link>
-          ) : event.pitchPhase === "NOT_STARTED" &&
+          ) : tab !== "info" &&
+            event.pitchPhase === "NOT_STARTED" &&
             event.ideaPhase === "NOT_STARTED" &&
             event.applicationsOpen &&
             !myApplication ? (
@@ -289,6 +291,10 @@ export default async function EventPage({
             {theme.art === "diffusion" ? (
               <div className="flex justify-center sm:justify-end">
                 <EggDiffusion />
+              </div>
+            ) : theme.art === "robot" ? (
+              <div className="flex justify-center sm:justify-end">
+                <EggRobot />
               </div>
             ) : (
               // a plain egg beside the words; on a phone it would only push the tabs down

@@ -53,7 +53,8 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   },
   {
     name: "list_events",
-    description: "Every Sunday so far and coming: number, title, date, tagline, theme and how many approved projects it has.",
+    description:
+      "Every Sunday so far and coming: number, title, date, place, tagline, theme, sponsor and how many approved projects it has. Call it for any question about a past Sunday.",
     input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
     strict: true,
   },
@@ -100,15 +101,20 @@ async function listEventsTool() {
     .where(eq(projects.status, "APPROVED"))
     .groupBy(projectEvents.eventId);
   const n = new Map(counts.map((c) => [c.eventId, c.n]));
-  return rows.map((e) => ({
-    number: nnn(e.number),
-    title: e.title,
-    date: day(e.startsAt),
-    tagline: e.tagline,
-    theme: themeOf(e)?.name ?? null,
-    projects: n.get(e.id) ?? 0,
-    page: `https://app.the-egg.club/events/${e.slug}`,
-  }));
+  return rows.map((e) => {
+    const theme = themeOf(e);
+    return {
+      number: nnn(e.number),
+      title: e.title,
+      date: day(e.startsAt),
+      place: e.location,
+      tagline: e.tagline,
+      theme: theme?.name ?? null,
+      sponsor: theme?.sponsor?.name ?? null,
+      projects: n.get(e.id) ?? 0,
+      page: `https://app.the-egg.club/events/${e.slug}`,
+    };
+  });
 }
 
 async function getProjectTool(slug: string) {

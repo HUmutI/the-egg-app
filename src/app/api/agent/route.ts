@@ -17,6 +17,7 @@ const MODEL = process.env.AGENT_MODEL ?? "claude-opus-5-5";
 const MAX_STEPS = 4;
 const MAX_TURNS = 10;
 const MAX_QUESTION = 1000;
+const HOLD_BACK = 280;
 
 type Turn = { role: "user" | "assistant"; content: string };
 
@@ -84,7 +85,19 @@ export async function POST(req: Request) {
             tools: TOOLS,
             messages,
           });
+          // A step's opening words are held back: when the model goes on to call a tool they
+          // were a note to itself ("need the sponsor: call list_events"), not part of the
+          // answer. Past a note's length it is answering, and the text streams as it comes.
+          let held = "";
+          let streaming = false;
           run.on("text", (delta) => {
+            if (!streaming) {
+              held += delta;
+              if (held.length <= HOLD_BACK) return;
+              streaming = true;
+              delta = held;
+              held = "";
+            }
             wrote = true;
             write(delta);
           });
@@ -102,7 +115,11 @@ export async function POST(req: Request) {
             break;
           }
           const calls = message.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
-          if (message.stop_reason !== "tool_use" || calls.length === 0) break;
+          if (message.stop_reason !== "tool_use" || calls.length === 0) {
+            // no lookup followed, so what was held is the answer
+            if (held) write(held);
+            break;
+          }
           if (step === MAX_STEPS - 1) {
             write(wrote ? "\n\n" : "");
             write("That took more looking up than I can do in one go. Try asking a narrower question.");

@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Chip } from "@/components/project-card";
 import { HandEgg, EGG_FILL_CYCLE } from "@/components/hand-egg";
 import { TeamAvatars } from "@/components/team-avatars";
-import { getCurrentEvent, submissionsOpen as canSubmit } from "@/lib/events";
+import { getSubmissionEvent, submissionsOpen as canSubmit } from "@/lib/events";
 import { loadSubmissionsByEvent, type EventRow, type Submission } from "@/lib/submissions";
 import type React from "react";
 
@@ -221,7 +221,7 @@ export default async function ProjectsIndex({ searchParams }: PageProps<"/projec
   const pick = typeof sp.sunday === "string" ? sp.sunday : null;
   const [groups, current, { userId }] = await Promise.all([
     loadSubmissionsByEvent({ publicOnly: true }),
-    getCurrentEvent(),
+    getSubmissionEvent(),
     auth(),
   ]);
 

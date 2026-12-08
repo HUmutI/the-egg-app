@@ -1,4 +1,4 @@
-import { asc, desc, gte } from "drizzle-orm";
+import { asc, desc, gte, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { events } from "@/db/schema";
 
@@ -23,4 +23,19 @@ export async function getCurrentEvent() {
   });
   if (upcoming) return upcoming;
   return db.query.events.findFirst({ orderBy: desc(events.startsAt) });
+}
+
+/**
+ * The Sunday a new project goes to: the current one while it takes submissions,
+ * otherwise the latest Sunday still taking them (the hosts can leave one open
+ * after the next has been announced), otherwise the current one.
+ */
+export async function getSubmissionEvent() {
+  const current = await getCurrentEvent();
+  if (current && submissionsOpen(current.pitchPhase)) return current;
+  const open = await db.query.events.findFirst({
+    where: inArray(events.pitchPhase, ["SUBMISSIONS_OPEN", "VOTING"]),
+    orderBy: desc(events.startsAt),
+  });
+  return open ?? current;
 }

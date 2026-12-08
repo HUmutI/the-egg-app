@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { projectEvents, projectParticipants, projects, users } from "@/db/schema";
-import { getCurrentEvent, submissionsOpen } from "@/lib/events";
+import { getSubmissionEvent, submissionsOpen } from "@/lib/events";
 import { ensureUser } from "@/lib/users";
 
 function slugify(title: string) {
@@ -40,7 +40,7 @@ function cleanUrl(v: FormDataEntryValue | null) {
 export async function createProject(formData: FormData) {
   const { userId } = await auth.protect();
 
-  const event = await getCurrentEvent();
+  const event = await getSubmissionEvent();
   if (!event || !submissionsOpen(event.pitchPhase)) {
     throw new Error("Submissions aren't open yet — they open on the day, near the end of the event.");
   }

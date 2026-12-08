@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
-import { getCurrentEvent, submissionsOpen } from "@/lib/events";
+import { getSubmissionEvent, submissionsOpen } from "@/lib/events";
 import { getMyIdeaTeam } from "@/lib/ideas";
 import { listPeople } from "@/lib/people";
 import { ensureUser } from "@/lib/users";
@@ -23,7 +23,7 @@ export default async function NewProject() {
   const { userId } = await auth.protect();
   await ensureUser();
 
-  const event = await getCurrentEvent();
+  const event = await getSubmissionEvent();
   if (!submissionsOpen(event?.pitchPhase)) {
     return (
       <div className="flex min-h-screen flex-col bg-butter text-ink">

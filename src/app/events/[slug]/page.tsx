@@ -213,11 +213,19 @@ export default async function EventPage({
             </p>
           </div>
           {/* While submissions are open the one thing to do on this page sits
-              at the top, on every tab: the room has to find it in a hurry. */}
+              at the top, on every tab: the room has to find it in a hurry.
+              Before the day, that one thing is applying for a seat. */}
           {event.pitchPhase === "SUBMISSIONS_OPEN" || event.pitchPhase === "VOTING" ? (
             <Link href="/projects/new" className="btn sm:ml-auto">
               {SUBMIT_LABEL[event.pitchPhase]}
             </Link>
+          ) : event.pitchPhase === "NOT_STARTED" &&
+            event.ideaPhase === "NOT_STARTED" &&
+            event.applicationsOpen &&
+            !myApplication ? (
+            <a href={applyUrl} target="_blank" rel="noopener" className="btn sm:ml-auto">
+              apply on luma ↗
+            </a>
           ) : null}
         </div>
 

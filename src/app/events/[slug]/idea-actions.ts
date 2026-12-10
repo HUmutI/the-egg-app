@@ -3,6 +3,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { addIdea, deleteIdea, joinIdea, leaveIdea, toggleIdeaVote, updateIdea } from "@/lib/ideas";
+import type { PitchParts } from "@/lib/idea-pitch";
 import { ensureUser } from "@/lib/users";
 
 /**
@@ -13,7 +14,7 @@ import { ensureUser } from "@/lib/users";
 export type IdeaFormState = {
   ok: boolean;
   error: string | null;
-  values: { title: string; pitch: string; needs: string };
+  values: { title: string; needs: string } & PitchParts;
   at: number;
 } | null;
 
@@ -31,7 +32,9 @@ function done() {
 function typed(formData: FormData) {
   return {
     title: String(formData.get("title") ?? ""),
-    pitch: String(formData.get("pitch") ?? ""),
+    what: String(formData.get("what") ?? ""),
+    why: String(formData.get("why") ?? ""),
+    today: String(formData.get("today") ?? ""),
     needs: String(formData.get("needs") ?? ""),
   };
 }

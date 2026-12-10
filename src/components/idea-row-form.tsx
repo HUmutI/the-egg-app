@@ -4,9 +4,10 @@ import { useActionState, useRef, useState, type FocusEvent, type FormEvent, type
 import type { IdeaFormState } from "@/app/events/[slug]/idea-actions";
 import { ConfirmButton } from "@/components/confirm-button";
 import { takeDownIdea } from "@/app/events/[slug]/idea-actions";
-import { IDEA_ROW as ROW } from "@/lib/idea-sheet";
+import { PITCH_PARTS, pitchCells } from "@/lib/idea-pitch";
+import { IDEA_ROW as ROW, PITCH_GRID, PITCH_LABEL } from "@/lib/idea-sheet";
 
-export type RowLimits = { title: number; pitch: number; needs: number };
+export type RowLimits = { title: number; line: number; needs: number };
 
 const CELL = "cell";
 const NOTE = "font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2";
@@ -14,7 +15,8 @@ const NOTE = "font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2";
 /**
  * A row of the idea sheet you can type into: the empty one at the bottom
  * (Enter, or "add", puts the idea up) or one of your own, which saves itself
- * when you click away, like a cell in a sheet.
+ * when you click away, like a cell in a sheet. The idea itself is three short
+ * labelled lines (lib/idea-pitch.ts), the same three on every row.
  */
 export function IdeaRowForm({
   action,
@@ -43,7 +45,7 @@ export function IdeaRowForm({
   const rowRef = useRef<HTMLLIElement>(null);
   const [dirty, setDirty] = useState(false);
 
-  const start = { title: idea?.title ?? "", pitch: idea?.pitch ?? "", needs: idea?.needs ?? "" };
+  const start = { title: idea?.title ?? "", ...pitchCells(idea?.pitch), needs: idea?.needs ?? "" };
   // What's in the cells: the last thing sent (so a refused edit stays put), else the row as it is.
   const v = state && !(state.ok && !idea) ? state.values : start;
   // A new idea that went in: start the row over, empty.
@@ -125,21 +127,27 @@ export function IdeaRowForm({
           className={`${CELL} order-1 font-display text-[15.5px] font-medium sm:order-none`}
           aria-label="project title"
         />
-        <textarea
-          form={formId}
-          name="pitch"
-          required
-          rows={1}
-          maxLength={limits.pitch}
-          defaultValue={v.pitch}
-          placeholder="what it is, in a sentence or two"
-          autoComplete="off"
-          onInput={grew}
-          onKeyDown={enterSubmits}
-          ref={fit}
-          className={`${CELL} order-3 text-[14px] sm:order-none`}
-          aria-label="project description"
-        />
+        <div className="order-3 flex min-w-0 flex-col sm:order-none">
+          {PITCH_PARTS.map((p) => (
+            <label key={p.key} className={PITCH_GRID}>
+              <span className={`${PITCH_LABEL} pt-[9px]`}>{p.label}</span>
+              <textarea
+                form={formId}
+                name={p.key}
+                required
+                rows={1}
+                maxLength={limits.line}
+                defaultValue={v[p.key]}
+                placeholder={p.placeholder}
+                autoComplete="off"
+                onInput={grew}
+                onKeyDown={enterSubmits}
+                ref={fit}
+                className={`${CELL} text-[14px]`}
+              />
+            </label>
+          ))}
+        </div>
         <textarea
           form={formId}
           name="needs"

@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { events, ideaMembers, ideaPhaseEnum, ideas, ideaVotes, users } from "@/db/schema";
+import { composePitch, PITCH_PARTS, type PitchKey } from "@/lib/idea-pitch";
 import type { TeamMember } from "@/lib/team";
 
 /**
@@ -19,7 +20,8 @@ export type EventRow = typeof events.$inferSelect;
 
 export const IDEA_LIMITS = {
   title: 90,
-  pitch: 700,
+  /** Each of the three lines about the idea (lib/idea-pitch.ts). */
+  line: 200,
   needs: 400,
   /** Ideas one person can put up for one Sunday. */
   perPerson: 2,
@@ -212,18 +214,28 @@ function clean(v: unknown, max: number) {
     .slice(0, max);
 }
 
-export interface IdeaInput {
-  title: unknown;
-  pitch: unknown;
-  needs?: unknown;
-}
+export type IdeaInput = { title: unknown; needs?: unknown } & Record<PitchKey, unknown>;
 
-function readInput(input: IdeaInput) {
-  return {
-    title: clean(input.title, IDEA_LIMITS.title),
-    pitch: clean(input.pitch, IDEA_LIMITS.pitch),
-    needs: clean(input.needs, IDEA_LIMITS.needs) || null,
-  };
+type Fields = { title: string; pitch: string; needs: string | null };
+
+/**
+ * The row as it goes into the table, or why it can't. The three lines about
+ * the idea are all asked for, and a line that runs over is sent back rather
+ * than cut: the form stops at the limit, so only an older idea's long free
+ * text gets here, and its owner should be the one to shorten it.
+ */
+function readInput(input: IdeaInput): { fields: Fields } | { reason: string } {
+  const title = clean(input.title, IDEA_LIMITS.title);
+  const parts = { what: "", why: "", today: "" };
+  for (const p of PITCH_PARTS) parts[p.key] = clean(input[p.key], Infinity).replace(/\n+/g, " ");
+
+  if (!title || PITCH_PARTS.some((p) => !parts[p.key])) {
+    return { reason: "An idea needs a title and all three lines: what, why and today." };
+  }
+  if (PITCH_PARTS.some((p) => parts[p.key].length > IDEA_LIMITS.line)) {
+    return { reason: `Keep each line under ${IDEA_LIMITS.line} characters.` };
+  }
+  return { fields: { title, pitch: composePitch(parts), needs: clean(input.needs, IDEA_LIMITS.needs) || null } };
 }
 
 async function eventOf(eventId: string) {
@@ -251,8 +263,9 @@ export async function addIdea(eventId: string, userId: string, input: IdeaInput)
   if (!event) return no("No such Sunday.");
   if (event.ideaPhase !== "COLLECTING") return no("Ideas aren't being collected right now.");
 
-  const fields = readInput(input);
-  if (!fields.title || !fields.pitch) return no("An idea needs a title and a description.");
+  const read = readInput(input);
+  if ("reason" in read) return no(read.reason);
+  const { fields } = read;
 
   const mine = await db
     .select({ id: ideas.id, title: ideas.title })
@@ -273,8 +286,9 @@ export async function updateIdea(ideaId: string, userId: string, input: IdeaInpu
   // Owners keep polishing their row while the room reads and likes it.
   if (row.event.ideaPhase !== "COLLECTING" && row.event.ideaPhase !== "VOTING") return no("Ideas are locked once voting closes.");
 
-  const fields = readInput(input);
-  if (!fields.title || !fields.pitch) return no("An idea needs a title and a description.");
+  const read = readInput(input);
+  if ("reason" in read) return no(read.reason);
+  const { fields } = read;
 
   await db.update(ideas).set(fields).where(eq(ideas.id, ideaId));
   return ok;

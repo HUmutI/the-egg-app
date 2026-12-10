@@ -61,7 +61,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "list_ideas",
     description:
-      "The morning idea round of the current Sunday: its phase and the ideas up (title, pitch, notes, the owner's name). Once voting has closed the likes come too, most liked first; while it's open they stay hidden. Teams form in the room after the owners pitch, not in the app.",
+      "The morning idea round of the current Sunday: its phase and the ideas up (title, pitch, notes, the owner's name). A pitch is three labelled lines: what they'd build, why, and what they'd show at the demo today. Once voting has closed the likes come too, most liked first; while it's open they stay hidden. Teams form in the room after the owners pitch, not in the app.",
     input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
     strict: true,
   },

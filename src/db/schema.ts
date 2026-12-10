@@ -240,6 +240,7 @@ export const ideas = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
+    // Three labelled lines: what, why, today (lib/idea-pitch.ts). Free text on older Sundays.
     pitch: text("pitch").notNull(),
     // Who the owner is looking for: "a designer, someone who knows ESP32".
     needs: text("needs"),

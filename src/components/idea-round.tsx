@@ -1,12 +1,13 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { SignInButton } from "@clerk/nextjs";
 import { saveIdea, voteIdea } from "@/app/events/[slug]/idea-actions";
 import { deleteIdeaAction, setIdeaRoundPhase } from "@/app/admin/events/[slug]/actions";
 import { TwoTapDelete } from "@/components/two-tap-delete";
 import { HeartButton } from "@/components/heart-button";
 import { IdeaRowForm } from "@/components/idea-row-form";
-import { IDEA_ROW as ROW } from "@/lib/idea-sheet";
+import { PITCH_PARTS, parsePitch } from "@/lib/idea-pitch";
+import { IDEA_ROW as ROW, PITCH_GRID, PITCH_LABEL } from "@/lib/idea-sheet";
 import { LiveRefresh } from "@/components/live-refresh";
 import { Avatar } from "@/components/team-avatars";
 import { IdeaCountdown } from "@/components/idea-countdown";
@@ -39,7 +40,7 @@ function copy(event: EventRow, round: Round): { title: string; body: string } {
     case "COLLECTING":
       return {
         title: "Ideas are open.",
-        body: "Got an idea? Add it below. If not, you can join someone else's.",
+        body: "Got an idea? Add it below in three short lines: what you'd build, why, and what you'd show at the demo today. If not, you can join someone else's.",
       };
     case "VOTING":
       return {
@@ -86,7 +87,28 @@ function Who({ name, avatar }: { name: string; avatar: string | null }) {
   );
 }
 
-/** The static cells of a row: who, the idea, the line, the needs. */
+/**
+ * The idea's own cell: its three lines, each under the same small label on
+ * every row, so the room reads them side by side. An idea from a Sunday
+ * before the lines is the free text it was written as.
+ */
+function Pitch({ pitch }: { pitch: string }) {
+  const parts = parsePitch(pitch);
+  const text = "text-[13.5px] leading-[1.4] text-ink-2 [overflow-wrap:anywhere] sm:text-ink";
+  if (!parts) return <span className={`order-3 whitespace-pre-line sm:order-none ${text}`}>{pitch}</span>;
+  return (
+    <dl className={`order-3 gap-y-0.5 sm:order-none ${PITCH_GRID}`}>
+      {PITCH_PARTS.map((p) => (
+        <Fragment key={p.key}>
+          <dt className={`${PITCH_LABEL} pt-[5px]`}>{p.label}</dt>
+          <dd className={text}>{parts[p.key]}</dd>
+        </Fragment>
+      ))}
+    </dl>
+  );
+}
+
+/** The static cells of a row: who, the project, the idea in its three lines, the notes. */
 function Cells({ idea }: { idea: IdeaView }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 sm:contents">
@@ -96,7 +118,7 @@ function Cells({ idea }: { idea: IdeaView }) {
       <span className="order-1 font-display text-[15px] font-medium leading-snug [overflow-wrap:anywhere] sm:order-none">
         {idea.title}
       </span>
-      <span className="order-3 whitespace-pre-line text-[13.5px] leading-[1.4] text-ink-2 [overflow-wrap:anywhere] sm:order-none sm:text-ink">{idea.pitch}</span>
+      <Pitch pitch={idea.pitch} />
       <span className="order-4 whitespace-pre-line text-[13.5px] leading-[1.4] text-ink-2 [overflow-wrap:anywhere] sm:order-none">
         {idea.needs ? (
           <>
@@ -223,7 +245,7 @@ export function IdeaRound({
       <span className={HEAD}>#</span>
       <span className={HEAD}>who</span>
       <span className={HEAD}>project</span>
-      <span className={HEAD}>description</span>
+      <span className={HEAD}>what · why · today</span>
       <span className={HEAD}>notes</span>
       <span className={`${HEAD} justify-self-end`}>{phase === "COLLECTING" || phase === "NOT_STARTED" ? "" : "likes"}</span>
     </li>

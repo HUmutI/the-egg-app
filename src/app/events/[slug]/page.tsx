@@ -57,7 +57,7 @@ const PITCH_COPY: Record<string, { title: string; body: string }> = {
   },
   SUBMISSIONS_CLOSED: {
     title: "Submissions are closed. Pitches first.",
-    body: "Three to four minutes each, everybody claps. Voting opens right after.",
+    body: "Five minutes each: three to show it, two for questions. Everybody claps. Voting opens right after.",
   },
   VOTING: {
     title: "Voting is open.",
@@ -87,8 +87,8 @@ const IDEA_CTA: Record<string, string> = {
 const DAY = [
   { time: "10:30", title: "Doors & ideas", body: "Coffee, hellos. Ideas go up here, owners explain theirs, the room votes and the top few become teams." },
   { time: "12:00", title: "Build", body: "Heads down. Build it, break it, build it again." },
-  { time: "16:30", title: "Pizza", body: "Non-negotiable. The second, better idea shows up here." },
-  { time: "17:30", title: "Hatch", body: "Hacking stops. Three to four minutes per team, everybody claps. Then the vote." },
+  { time: "15:00", title: "Pizza", body: "Non-negotiable. The second, better idea shows up here." },
+  { time: "17:30", title: "Hatch", body: "Hacking stops. Five minutes per team: three to show it, two for questions. Then the vote." },
   { time: "18:30", title: "Afterglow", body: "Lights out. Cold pizza, the metro home, a group chat all week." },
 ];
 

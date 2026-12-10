@@ -43,7 +43,7 @@ const STEPS = [
   {
     n: "03",
     title: "Demo",
-    body: "Three to four minutes, everybody claps. Then the room votes — hearts, not scores.",
+    body: "Three minutes to show it, two for questions, everybody claps. Then the room votes — hearts, not scores.",
     fill: "yolk" as const,
     note: "hatch!",
   },

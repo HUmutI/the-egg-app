@@ -4,6 +4,7 @@ import { SignInButton } from "@clerk/nextjs";
 import { saveIdea, voteIdea } from "@/app/events/[slug]/idea-actions";
 import { deleteIdeaAction, setIdeaRoundPhase } from "@/app/admin/events/[slug]/actions";
 import { TwoTapDelete } from "@/components/two-tap-delete";
+import { ConfirmButton } from "@/components/confirm-button";
 import { HeartButton } from "@/components/heart-button";
 import { IdeaRowForm } from "@/components/idea-row-form";
 import { PITCH_PARTS, parsePitch } from "@/lib/idea-pitch";
@@ -310,6 +311,15 @@ export function IdeaRound({
               </form>
             );
           })}
+          {event.ideaPhase !== "NOT_STARTED" && (
+            <form action={setIdeaRoundPhase}>
+              <input type="hidden" name="eventId" value={event.id} />
+              <input type="hidden" name="ideaPhase" value="NOT_STARTED" />
+              <ConfirmButton className="btn btn--ghost btn--xs" question="Close the round and go back to not started? Ideas and likes stay.">
+                back to not started
+              </ConfirmButton>
+            </form>
+          )}
           <Link href={`/admin/events/${event.slug}#ideas`} className="ml-auto font-mono text-[11px] text-ink-2 underline underline-offset-4">
             admin page →
           </Link>

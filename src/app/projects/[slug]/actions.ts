@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { projectEvents, events, projectParticipants, projects, projectUpdates, users } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
+import { videoUrl } from "@/lib/video";
+import type { ActionResult } from "@/components/action-form";
 
 async function loadProject(slug: string) {
   if (!slug) return null;
@@ -64,24 +66,25 @@ export async function postUpdate(formData: FormData) {
   revalidatePath(`/projects/${slug}`);
 }
 
-export async function updateProject(formData: FormData) {
+/** Save the edit form. A refusal comes back as a sentence for the form to show. */
+export async function updateProject(formData: FormData): Promise<ActionResult> {
   const { userId } = await auth.protect();
 
   const slug = String(formData.get("slug") ?? "");
   const project = await loadProject(slug);
-  if (!project) return;
+  if (!project) return { error: "That project isn't there any more." };
   if (!(await isMember(project.id, userId)) && !isAdmin(userId)) {
-    throw new Error("Only the team can edit this project");
+    return { error: "Only the team can edit this project." };
   }
 
   const title = String(formData.get("title") ?? "").trim().slice(0, 60);
   const preview = String(formData.get("preview") ?? "").trim().slice(0, 120);
   const description = String(formData.get("description") ?? "").trim().slice(0, 5000);
-  if (!title || !preview) throw new Error("Title and one-line pitch are required");
+  if (!title || !preview) return { error: "A project needs a name and a one-line pitch." };
 
   const cover = blobUrl(formData.get("coverUrl"));
   const teamPhoto = blobUrl(formData.get("teamPhotoUrl"));
-  const video = blobUrl(formData.get("demoVideoUrl"));
+  const video = videoUrl(formData.get("demoVideoUrl"));
 
   await db
     .update(projects)

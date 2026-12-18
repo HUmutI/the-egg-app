@@ -1,14 +1,14 @@
 import { auth } from "@clerk/nextjs/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
+import { VIDEO_MAX_BYTES } from "@/lib/video";
 
 const IMAGE_MAX_BYTES = 25 * 1024 * 1024;
-/** Demo videos: about a minute (up to ~3) of screen recording, even 4K from a phone. */
-const VIDEO_MAX_BYTES = 2 * 1024 * 1024 * 1024;
 
 /**
  * Token endpoint for direct browser → Vercel Blob uploads, so covers and
- * team photos skip the 4.5MB server-action body cap entirely.
+ * team photos skip the 4.5MB server-action body cap entirely. Demo videos go
+ * to Drive (/api/video); they only come here until Drive is set up.
  */
 export async function POST(request: Request) {
   const body = (await request.json()) as HandleUploadBody;

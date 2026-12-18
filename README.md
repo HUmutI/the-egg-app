@@ -77,6 +77,17 @@ they can be run without a session); the tables are `ideas`, `idea_votes` and
 `idea_members` (one row per person per Sunday, which is what makes it one
 team each).
 
+## Demo videos (Google Drive)
+
+A project's demo video goes to the club's Google Drive, not to Vercel Blob (the Hobby plan's 1 GB fills in a Sunday or
+two). The team adds it from the project's page after submitting ("edit"), so a slow upload never holds a submission.
+The browser sends the file through `/api/video` in 4 MB chunks and a dropped connection resumes; the video plays in
+Drive's own player. Limit: 300 MB (`src/lib/video.ts`).
+
+Setup, once: follow the steps at the top of `scripts/drive-setup.ts`, run `npm run drive:setup`, and put the four
+`GOOGLE_DRIVE_*` variables it prints on Vercel. Until they are set, videos keep going to Blob as before. Videos from
+earlier Sundays stay on Blob and keep playing.
+
 ## Admin
 
 `/admin` lets an admin flip an event's `applicationsOpen` /

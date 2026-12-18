@@ -8,6 +8,8 @@ import { db } from "@/db";
 import { projectEvents, projectParticipants, projects, users } from "@/db/schema";
 import { getSubmissionEvent, submissionsOpen } from "@/lib/events";
 import { ensureUser } from "@/lib/users";
+import { videoUrl } from "@/lib/video";
+import type { ActionResult } from "@/components/action-form";
 
 function slugify(title: string) {
   const base = title
@@ -37,12 +39,16 @@ function cleanUrl(v: FormDataEntryValue | null) {
   }
 }
 
-export async function createProject(formData: FormData) {
+/**
+ * Put a team's project up for the Sunday that's taking them. A refusal comes
+ * back as a sentence for the form to show (components/action-form.tsx).
+ */
+export async function createProject(formData: FormData): Promise<ActionResult> {
   const { userId } = await auth.protect();
 
   const event = await getSubmissionEvent();
   if (!event || !submissionsOpen(event.pitchPhase)) {
-    throw new Error("Submissions aren't open yet — they open on the day, near the end of the event.");
+    return { error: "Submissions aren't open right now. If they've just closed, ask a host: they can still let a late team in." };
   }
 
   await ensureUser();
@@ -54,7 +60,7 @@ export async function createProject(formData: FormData) {
   const demoUrl = cleanUrl(formData.get("demoUrl"));
 
   if (!title || !preview) {
-    throw new Error("Title and a short description are required");
+    return { error: "A project needs a name and a one-line pitch." };
   }
 
   // Double-click guard: the same lead submitting the same title to this
@@ -76,7 +82,7 @@ export async function createProject(formData: FormData) {
 
   const thumbnailUrl = blobUrl(formData.get("coverUrl"));
   const teamPhotoUrl = blobUrl(formData.get("teamPhotoUrl"));
-  const demoVideoUrl = blobUrl(formData.get("demoVideoUrl"));
+  const demoVideoUrl = videoUrl(formData.get("demoVideoUrl"));
 
   // Only ids that actually exist in `users`, never the lead twice.
   const wanted = formData

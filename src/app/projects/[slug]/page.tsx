@@ -1,3 +1,5 @@
+import { DemoVideo } from "@/components/demo-video";
+import { VIDEO_MAX_LABEL } from "@/lib/video";
 import Link from "next/link";
 import Image from "next/image";
 import { auth } from "@clerk/nextjs/server";
@@ -122,13 +124,7 @@ export default async function ProjectPage({
         <p className="mt-4 text-lg text-ink-2">{project.preview}</p>
 
         {project.demoVideoUrl && (
-          <video
-            src={project.demoVideoUrl}
-            controls
-            playsInline
-            preload="metadata"
-            className="mt-6 aspect-video w-full rounded-2xl border border-ink bg-ink object-contain"
-          />
+          <DemoVideo url={project.demoVideoUrl} title={project.title} className="mt-6 aspect-video w-full rounded-2xl border border-ink" />
         )}
 
         {!project.demoVideoUrl && (isMember || admin) && (
@@ -139,7 +135,7 @@ export default async function ProjectPage({
             <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-ink bg-yolk text-xl">▶</span>
             <span className="font-display text-[clamp(20px,3vw,28px)] font-medium">Add a short demo</span>
             <span className="max-w-sm text-sm text-ink-2">
-              About a minute of {project.title} working (2–3 is fine). Any size, straight from your phone or laptop.
+              About a minute of {project.title} working, straight from your phone or laptop (up to {VIDEO_MAX_LABEL}).
             </span>
             <span className="hand rotate-[-4deg] text-xl">only your team sees this →</span>
           </Link>

@@ -103,6 +103,8 @@ export function BlobField({
       setState({ kind: "ok", text: "uploaded ✓" });
     } catch (err) {
       setUrl(null);
+      // Picking the same file again only fires a change if the input was emptied first.
+      input.value = "";
       setState({ kind: "bad", text: `Upload failed: ${(err as Error).message}. Try again or skip it.` });
     }
   };

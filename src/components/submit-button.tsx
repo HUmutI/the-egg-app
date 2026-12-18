@@ -2,6 +2,7 @@
 
 import { useFormStatus } from "react-dom";
 import type { ReactNode } from "react";
+import { useFormPending } from "@/components/action-form";
 
 /**
  * A submit button that locks itself while the server action runs, so a slow
@@ -16,10 +17,12 @@ export function SubmitButton({
   pending?: ReactNode;
   className?: string;
 }) {
+  // A plain `action=` form reports through useFormStatus, an ActionForm through its own context.
   const status = useFormStatus();
+  const busy = useFormPending() || status.pending;
   return (
-    <button type="submit" disabled={status.pending} className={className} aria-busy={status.pending}>
-      {status.pending ? (pending ?? "sending…") : children}
+    <button type="submit" disabled={busy} className={className} aria-busy={busy}>
+      {busy ? (pending ?? "sending…") : children}
     </button>
   );
 }

@@ -2,8 +2,8 @@ import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { VideoField } from "@/components/video-field";
-import { BlobField } from "@/components/blob-field";
+import { ActionForm } from "@/components/action-form";
+import { ProjectFields } from "@/components/project-fields";
 import { SiteHeader } from "@/components/site-header";
 import { SubmitButton } from "@/components/submit-button";
 import { TeamPicker } from "@/components/team-picker";
@@ -40,84 +40,31 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
           {project.title}
         </h1>
 
-        <form id="edit-project" action={updateProject} className="mt-10 flex flex-col gap-6">
+        <ActionForm id="edit-project" action={updateProject} className="mt-10 flex flex-col gap-8">
           <input type="hidden" name="slug" value={slug} />
-
-          <label className="flex flex-col gap-2">
-            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">project / team name</span>
-            <input name="title" required maxLength={60} defaultValue={project.title} className="field" />
-          </label>
-
-          <label className="flex flex-col gap-2">
-            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">one-line pitch</span>
-            <input name="preview" required maxLength={120} defaultValue={project.preview} className="field" />
-          </label>
-
-          <label className="flex flex-col gap-2">
-            <span className="font-mono text-xs uppercase tracking-wide text-ink-2">description</span>
-            <textarea name="description" rows={6} maxLength={5000} defaultValue={project.description ?? ""} className="field" />
-          </label>
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <label className="flex flex-col gap-2">
-              <span className="font-mono text-xs uppercase tracking-wide text-ink-2">github</span>
-              <input name="githubUrl" type="url" defaultValue={project.githubUrl ?? ""} placeholder="https://github.com/…" className="field" />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span className="font-mono text-xs uppercase tracking-wide text-ink-2">
-                demo / link <span className="normal-case tracking-normal">(optional)</span>
-              </span>
-              <input name="demoUrl" type="url" defaultValue={project.demoUrl ?? ""} placeholder="https://…" className="field" />
-              <span className="text-xs text-ink-2">
-                If your project is live somewhere — a deployed app, a video, a Figma — drop the link here.
-              </span>
-            </label>
-          </div>
-
-          <BlobField
-            name="coverUrl"
-            folder="covers"
-            label={project.thumbnailUrl ? "replace cover" : "cover"}
-            hint="screenshot or photo, uploads right away"
-            current={project.thumbnailUrl}
+          <ProjectFields
+            project={project}
+            video
+            team={
+              canManageTeam ? (
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="font-mono text-xs uppercase tracking-wide text-ink-2">
+                    teammates <span className="normal-case tracking-normal">(tick everyone on the team{lead ? `; ${lead.name} is the lead` : ""})</span>
+                  </legend>
+                  <input type="hidden" name="syncMembers" value="1" />
+                  {people.length === 0 ? (
+                    <p className="text-sm text-ink-2">Nobody else has an account yet.</p>
+                  ) : (
+                    <TeamPicker people={people} checked={[...memberIds]} lead={lead?.name ?? "the lead"} />
+                  )}
+                </fieldset>
+              ) : (
+                <p className="text-sm text-ink-2">Team changes go through {lead?.name ?? "the lead"}.</p>
+              )
+            }
           />
 
-          <div id="demo" className="scroll-mt-24">
-            <VideoField
-              name="demoVideoUrl"
-              label={project.demoVideoUrl ? "replace demo video" : "demo video"}
-              hint="optional · the thing working, one minute max"
-              current={project.demoVideoUrl}
-            />
-          </div>
-
-          <BlobField
-            name="teamPhotoUrl"
-            folder="teams"
-            label={project.teamPhotoUrl ? "replace team photo" : "team photo"}
-            hint="optional"
-            current={project.teamPhotoUrl}
-          />
-
-          {canManageTeam ? (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="font-mono text-xs uppercase tracking-wide text-ink-2">
-              teammates <span className="normal-case tracking-normal">(tick everyone on the team{lead ? `; ${lead.name} is the lead` : ""})</span>
-            </legend>
-            <input type="hidden" name="syncMembers" value="1" />
-            {people.length === 0 ? (
-              <p className="text-sm text-ink-2">Nobody else has an account yet.</p>
-            ) : (
-              <TeamPicker people={people} checked={[...memberIds]} lead={lead?.name ?? "the lead"} />
-            )}
-          </fieldset>
-          ) : (
-            <p className="text-sm text-ink-2">
-              Team changes go through {lead?.name ?? "the lead"}.
-            </p>
-          )}
-
-          <div className="mt-4 flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 border-t border-ink pt-6">
             <SubmitButton className="btn" pending="saving…">
               save →
             </SubmitButton>
@@ -125,7 +72,7 @@ export default async function EditProject({ params }: PageProps<"/projects/[slug
               cancel
             </Link>
           </div>
-        </form>
+        </ActionForm>
       </main>
     </div>
   );

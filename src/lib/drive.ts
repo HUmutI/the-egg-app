@@ -97,7 +97,10 @@ export async function sendDriveChunk(session: string, bytes: ArrayBuffer, offset
     const file = (await res.json().catch(() => null)) as { id?: string } | null;
     if (file?.id) return { done: true, id: file.id };
   }
-  throw new DriveError(res.status, `Drive refused that part of the upload (${res.status}).`);
+  // "Slow down" (429, or a 403 that names a rate limit) and a timeout pass; the other 4xx mean the upload is gone.
+  const why = res.status === 403 ? await res.text().catch(() => "") : "";
+  const passing = res.status === 429 || res.status === 408 || /rateLimit/i.test(why);
+  throw new DriveError(passing ? 503 : res.status, `Drive refused that part of the upload (${res.status}).`);
 }
 
 export class DriveError extends Error {

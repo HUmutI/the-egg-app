@@ -288,7 +288,8 @@ export function IdeaRound({
   }
 
   return (
-    <section className="mt-8">
+    // Room under the sheet, so its last row's buttons clear the "ask the egg" button in the corner.
+    <section className="mt-8 pb-16">
       {live && <LiveRefresh every={voting ? 10000 : 15000} />}
 
       {admin && (

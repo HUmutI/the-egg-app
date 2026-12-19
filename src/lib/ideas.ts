@@ -455,8 +455,10 @@ async function dropTeamsOfUnpicked(eventId: string) {
 }
 
 /**
- * Step the round. Opening the teams for the first time picks the top ideas;
- * after that the picks stay as the hosts left them.
+ * Step the round. Closing the vote picks the top ideas by the likes as they
+ * stand, every time: a round that was closed early and reopened is picked
+ * again, not left on the first count. Moving between the closed phases keeps
+ * the picks.
  */
 export async function setIdeaPhase(eventId: string, phase: IdeaPhase): Promise<Result> {
   if (!isUuid(eventId) || !ideaPhaseEnum.enumValues.includes(phase)) return no("No such phase.");
@@ -469,7 +471,7 @@ export async function setIdeaPhase(eventId: string, phase: IdeaPhase): Promise<R
       .from(ideas)
       .where(and(eq(ideas.eventId, eventId), eq(ideas.selected, true)))
       .limit(1);
-    if (through.length === 0) await pickTopIdeas(eventId);
+    if (event.ideaPhase === "VOTING" || through.length === 0) await pickTopIdeas(eventId);
   }
   await db.update(events).set({ ideaPhase: phase }).where(eq(events.id, eventId));
   return ok;
@@ -549,7 +551,12 @@ export async function updateIdeaSettings(
   if (votesEach === null || picks === null || (capText !== "" && teamCap === null)) {
     return no("Votes, picks and team size are whole numbers.");
   }
+  const event = await eventOf(eventId);
   await db.update(events).set({ ideaVotesEach: votesEach, ideaPicks: picks, teamCap }).where(eq(events.id, eventId));
+  // Once the vote is closed the picks are the top `picks`: a new number is a new cut.
+  if (event && event.ideaPicks !== picks && (event.ideaPhase === "LOCKED" || event.ideaPhase === "TEAMS")) {
+    await pickTopIdeas(eventId);
+  }
   return ok;
 }
 

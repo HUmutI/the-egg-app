@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { foldName } from "@/lib/fold-name";
 import type { Person } from "@/lib/people";
 
 /**
@@ -31,11 +32,9 @@ export function TeamPicker({
     return () => clearTimeout(t);
   }, []);
 
-  const needle = q.trim().toLocaleLowerCase("tr");
+  const needle = foldName(q.trim());
   const matches = (p: Person) =>
-    !needle ||
-    p.name.toLocaleLowerCase("tr").includes(needle) ||
-    (p.username ?? "").toLocaleLowerCase("tr").includes(needle);
+    !needle || foldName(p.name).includes(needle) || foldName(p.username ?? "").includes(needle);
   const shown = people.filter(matches).length;
 
   return (

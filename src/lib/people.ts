@@ -2,6 +2,7 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { foldName } from "@/lib/fold-name";
 
 export interface Person {
   id: string;
@@ -41,5 +42,6 @@ export async function listPeople(): Promise<Person[]> {
     .select({ id: users.id, name: users.name, username: users.username })
     .from(users)
     .orderBy(asc(users.name));
-  return all.sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  // Sorted as read, so a name typed with look-alike letters sits where it looks like it should.
+  return all.sort((a, b) => foldName(a.name).localeCompare(foldName(b.name), "tr"));
 }

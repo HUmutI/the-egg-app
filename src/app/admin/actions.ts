@@ -13,6 +13,7 @@ import {
   projects,
 } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
+import { clearIdeaTimer } from "@/lib/idea-timer";
 
 type PitchPhase = (typeof pitchPhaseEnum.enumValues)[number];
 
@@ -60,6 +61,8 @@ export async function setPitchPhase(formData: FormData) {
   if (!eventId || !pitchPhaseEnum.enumValues.includes(pitchPhase)) return;
 
   await db.update(events).set({ pitchPhase }).where(eq(events.id, eventId));
+  // The submissions clock belongs to the phase it was started in.
+  await clearIdeaTimer(eventId, "submit");
   revalidateAll();
 }
 

@@ -61,3 +61,6 @@ CREATE INDEX IF NOT EXISTS "idea_members_idea_idx" ON "idea_members" USING btree
 --> statement-breakpoint
 -- The idea round's clock (lib/idea-timer.ts): when the phase that's on is meant to end.
 ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "idea_ends_at" timestamptz;
+--> statement-breakpoint
+-- The hosts' clock while projects are being submitted (lib/idea-timer.ts, kind "submit").
+ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "submit_ends_at" timestamptz;

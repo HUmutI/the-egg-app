@@ -17,6 +17,9 @@ import { themeOf } from "@/lib/themes";
 import { IdeaRound } from "@/components/idea-round";
 import { countIdeas, loadIdeaRound } from "@/lib/ideas";
 import { getIdeaTimer } from "@/lib/idea-timer";
+import { IdeaCountdown } from "@/components/idea-countdown";
+import { IdeaHostClock } from "@/components/idea-host-clock";
+import { LiveRefresh } from "@/components/live-refresh";
 import { TeamAvatars } from "@/components/team-avatars";
 import { HeartButton } from "@/components/heart-button";
 import { SignInButton } from "@clerk/nextjs";
@@ -126,6 +129,10 @@ export default async function EventPage({
   const [ideaRound, ideaTimer] =
     tab === "ideas" ? await Promise.all([loadIdeaRound(event, userId), getIdeaTimer(event.id)]) : [null, null];
   const ideaCount = ideaRound ? ideaRound.ideas.length : await countIdeas(event.id);
+  // The hosts' clock while projects go in: everyone sees it, hosts run it.
+  const submitting = event.pitchPhase === "SUBMISSIONS_OPEN";
+  const admin = isAdmin(userId);
+  const submitTimer = tab === "projects" && submitting ? await getIdeaTimer(event.id, "submit") : null;
 
   const attached = await db
     .select({ project: projects })
@@ -406,13 +413,24 @@ export default async function EventPage({
             event={event}
             round={ideaRound}
             userId={userId}
-            admin={isAdmin(userId)}
+            admin={admin}
             timer={ideaTimer}
           />
         )}
 
         {tab === "projects" && (
           <section className="mt-10">
+            {submitting && <LiveRefresh every={15000} />}
+            {submitTimer && (submitTimer.msLeft !== null || admin) && (
+              <div className="mb-10 flex flex-col items-center gap-5 rounded-[28px] border border-ink-3 px-6 py-8 text-center">
+                {submitTimer.msLeft !== null ? (
+                  <IdeaCountdown big msLeft={submitTimer.msLeft} label="submissions close in" phase="submissions" />
+                ) : (
+                  <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-2">no clock running</p>
+                )}
+                {admin && <IdeaHostClock eventId={event.id} timer={submitTimer} kind="submit" starts={[5, 10]} />}
+              </div>
+            )}
             {eventProjects.length === 0 ? (
               (event.pitchPhase === "SUBMISSIONS_OPEN" || event.pitchPhase === "VOTING") ? (
                 <EmptyState

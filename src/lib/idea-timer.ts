@@ -26,11 +26,25 @@ export interface IdeaTimer {
 
 const NOT_READY = "The clock needs a database update first. Run npm run db:idea-round.";
 
-export async function getIdeaTimer(eventId: string): Promise<IdeaTimer> {
+/**
+ * Which clock: the idea round's (`idea_ends_at`) or the one the hosts run
+ * while projects are being submitted (`submit_ends_at`). Same rules for both.
+ */
+export type ClockKind = "idea" | "submit";
+const COLUMN: Record<ClockKind, ReturnType<typeof sql.raw>> = {
+  idea: sql.raw('"idea_ends_at"'),
+  submit: sql.raw('"submit_ends_at"'),
+};
+export function clockKind(v: unknown): ClockKind {
+  return v === "submit" ? "submit" : "idea";
+}
+
+export async function getIdeaTimer(eventId: string, kind: ClockKind = "idea"): Promise<IdeaTimer> {
+  const col = COLUMN[kind];
   if (!isUuid(eventId)) return { msLeft: null, ready: false };
   try {
     const r = await db.execute(sql`
-      select (extract(epoch from (idea_ends_at - now())) * 1000)::float8 as ms_left
+      select (extract(epoch from (${col} - now())) * 1000)::float8 as ms_left
       from events where id = ${eventId}::uuid
     `);
     const v = (r.rows[0] as { ms_left: number | string | null } | undefined)?.ms_left;
@@ -41,21 +55,22 @@ export async function getIdeaTimer(eventId: string): Promise<IdeaTimer> {
 }
 
 /** `start:10` sets ten minutes from now, `add:1` adds a minute (from now if the time is already up), `stop` clears it. */
-export async function changeIdeaTimer(eventId: string, change: string): Promise<Result> {
+export async function changeIdeaTimer(eventId: string, change: string, kind: ClockKind = "idea"): Promise<Result> {
+  const col = COLUMN[kind];
   if (!isUuid(eventId)) return { ok: false, reason: "No such Sunday." };
   const [op, arg] = change.split(":");
   const minutes = Number(arg);
   try {
     if (op === "stop") {
-      await db.execute(sql`update events set idea_ends_at = null where id = ${eventId}::uuid`);
+      await db.execute(sql`update events set ${col} = null where id = ${eventId}::uuid`);
     } else if (op === "start" && Number.isInteger(minutes) && minutes >= 1 && minutes <= 120) {
       await db.execute(sql`
-        update events set idea_ends_at = now() + make_interval(mins => ${minutes}::int)
+        update events set ${col} = now() + make_interval(mins => ${minutes}::int)
         where id = ${eventId}::uuid
       `);
     } else if (op === "add" && Number.isInteger(minutes) && minutes >= 1 && minutes <= 60) {
       await db.execute(sql`
-        update events set idea_ends_at = greatest(coalesce(idea_ends_at, now()), now()) + make_interval(mins => ${minutes}::int)
+        update events set ${col} = greatest(coalesce(${col}, now()), now()) + make_interval(mins => ${minutes}::int)
         where id = ${eventId}::uuid
       `);
     } else {
@@ -68,10 +83,11 @@ export async function changeIdeaTimer(eventId: string, change: string): Promise<
 }
 
 /** A new phase starts without a clock. Quietly does nothing before the column exists. */
-export async function clearIdeaTimer(eventId: string): Promise<void> {
+export async function clearIdeaTimer(eventId: string, kind: ClockKind = "idea"): Promise<void> {
+  const col = COLUMN[kind];
   if (!isUuid(eventId)) return;
   try {
-    await db.execute(sql`update events set idea_ends_at = null where id = ${eventId}::uuid`);
+    await db.execute(sql`update events set ${col} = null where id = ${eventId}::uuid`);
   } catch {
     // No column yet: there's no clock to clear.
   }

@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { events } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
-import { changeIdeaTimer, clearIdeaTimer } from "@/lib/idea-timer";
+import { changeIdeaTimer, clearIdeaTimer, clockKind } from "@/lib/idea-timer";
 import {
   assignMember,
   pickTopIdeas,
@@ -129,10 +129,14 @@ export async function setIdeaRoundPhase(formData: FormData) {
   revalidateAll();
 }
 
-/** The idea round's clock: start, add to, or stop. Touches nothing but the time. */
+/** A host clock (the idea round's, or the submissions one): start, add to, or stop. Touches nothing but the time. */
 export async function setIdeaTimer(formData: FormData) {
   await requireAdmin();
-  await changeIdeaTimer(String(formData.get("eventId") ?? ""), String(formData.get("timer") ?? ""));
+  await changeIdeaTimer(
+    String(formData.get("eventId") ?? ""),
+    String(formData.get("timer") ?? ""),
+    clockKind(formData.get("kind")),
+  );
   revalidateAll();
 }
 

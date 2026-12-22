@@ -13,7 +13,7 @@ import { Chip } from "@/components/project-card";
 import { HandEgg, EGG_FILL_CYCLE } from "@/components/hand-egg";
 import { TeamAvatars } from "@/components/team-avatars";
 import { getSubmissionEvent, submissionsOpen as canSubmit } from "@/lib/events";
-import { themeOf } from "@/lib/themes";
+import { plainTitle, themeOf } from "@/lib/themes";
 import { loadSubmissionsByEvent, type EventRow, type Submission } from "@/lib/submissions";
 import type React from "react";
 
@@ -181,24 +181,23 @@ function SundayCard({
       className="egg-card group relative flex flex-col gap-4 rounded-[var(--radius-egg)] border border-ink bg-cream p-5 sm:p-6"
       style={{ ["--tilt" as string]: index % 2 === 0 ? "-0.6deg" : "0.6deg" }}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <Chip tone="ghost">Nº {String(event.number).padStart(3, "0")}</Chip>
-        {event.pitchPhase === "VOTING" && <Chip tone="tomato">voting now</Chip>}
-        {event.pitchPhase === "SUBMISSIONS_OPEN" && <Chip tone="mint">submissions open</Chip>}
-        {event.pitchPhase === "RESULTS" && <Chip tone="yolk">results</Chip>}
-      </div>
       <div>
         {/* Stretched over the whole card: anywhere on it opens that Sunday. */}
         <Link
           href={`/projects?sunday=${event.slug}`}
           className="font-display text-2xl font-medium leading-tight group-hover:underline after:absolute after:inset-0 after:rounded-[var(--radius-egg)] after:content-[''] sm:text-3xl"
         >
-          {event.title}
+          {plainTitle(event.title)}
           {sponsor && <SponsorTag name={sponsor.name} />}
         </Link>
         <p className="mt-2 font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
           {sundayDate(event.startsAt)} · {submissions.length} project{submissions.length === 1 ? "" : "s"}
-          {hearts > 0 && <> · ♥ {hearts}</>}
+          {hearts > 0 && (
+            <>
+              {" "}
+              · <span className="whitespace-nowrap">♥ {hearts}</span>
+            </>
+          )}
         </p>
       </div>
       <div className="flex items-center">
@@ -370,7 +369,7 @@ function SundayProjects({
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="font-display text-2xl font-medium">
             <Link href={`/events/${event.slug}`} className="hover:underline">
-              {event.title}
+              {plainTitle(event.title)}
             </Link>
             {sponsor && (
               <SponsorTag

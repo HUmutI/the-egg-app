@@ -15,7 +15,7 @@ import { events, likes, projectEvents, projectUpdates, projects, users } from "@
 import { isAdmin } from "@/lib/admin";
 import { listPeople } from "@/lib/people";
 import { getTeam } from "@/lib/team";
-import { themeOf } from "@/lib/themes";
+import { plainTitle, themeOf } from "@/lib/themes";
 import {
   addMember,
   delistProject,
@@ -121,7 +121,7 @@ export default async function ProjectPage({
           {event && (
             <Link href={`/events/${event.slug}`}>
               <Chip tone="ghost">
-                {event.title}
+                {plainTitle(event.title)}
                 {sponsor && ` x ${sponsor.name}`}
               </Chip>
             </Link>

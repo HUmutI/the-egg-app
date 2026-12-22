@@ -43,3 +43,8 @@ export function themeOf(event: {
     art: coded?.art,
   };
 }
+
+/** "The Egg — #004" reads as "The Egg #004": the long dash looks too wide in the display font. */
+export function plainTitle(title: string) {
+  return title.replace(/\s+[—–-]\s+/, " ");
+}

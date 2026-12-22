@@ -122,7 +122,7 @@ export default async function ProjectPage({
             <Link href={`/events/${event.slug}`}>
               <Chip tone="ghost">
                 {plainTitle(event.title)}
-                {sponsor && ` x ${sponsor.name}`}
+                {sponsor && ` × ${sponsor.name}`}
               </Chip>
             </Link>
           )}

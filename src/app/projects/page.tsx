@@ -152,12 +152,18 @@ function SubmissionRow({
   );
 }
 
-/** " x e2vc" after a Sunday's title: the company it was run with. */
+/**
+ * " × e2vc" after a Sunday's title: the company it was run with. A thin sans
+ * "×" in ink with room on both sides, as on the announcement posts.
+ */
 function SponsorTag({ name }: { name: React.ReactNode }) {
   return (
     <span className="whitespace-nowrap">
-      {" "}
-      <span className="font-light italic text-ink-2">x</span> {name}
+      <span aria-hidden className="mx-[0.45em] font-sans font-extralight text-ink">
+        ×
+      </span>
+      <span className="sr-only">x</span>
+      {name}
     </span>
   );
 }

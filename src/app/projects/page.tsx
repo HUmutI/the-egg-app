@@ -13,6 +13,7 @@ import { Chip } from "@/components/project-card";
 import { HandEgg, EGG_FILL_CYCLE } from "@/components/hand-egg";
 import { TeamAvatars } from "@/components/team-avatars";
 import { getSubmissionEvent, submissionsOpen as canSubmit } from "@/lib/events";
+import { plainTitle, themeOf } from "@/lib/themes";
 import { loadSubmissionsByEvent, type EventRow, type Submission } from "@/lib/submissions";
 import type React from "react";
 
@@ -151,6 +152,16 @@ function SubmissionRow({
   );
 }
 
+/** " x e2vc" after a Sunday's title: the company it was run with. */
+function SponsorTag({ name }: { name: React.ReactNode }) {
+  return (
+    <span className="whitespace-nowrap">
+      {" "}
+      <span className="font-light italic text-ink-2">x</span> {name}
+    </span>
+  );
+}
+
 function SundayCard({
   event,
   submissions,
@@ -164,28 +175,29 @@ function SundayCard({
   const top = event.pitchPhase === "RESULTS" && submissions[0]?.hearts > 0 ? submissions[0] : null;
   const photos = submissions.map((s) => s.thumbnailUrl ?? s.teamPhotoUrl).filter((u): u is string => !!u).slice(0, 4);
   const fill = EGG_FILL_CYCLE[index % EGG_FILL_CYCLE.length];
+  const sponsor = themeOf(event)?.sponsor;
   return (
     <li
       className="egg-card group relative flex flex-col gap-4 rounded-[var(--radius-egg)] border border-ink bg-cream p-5 sm:p-6"
       style={{ ["--tilt" as string]: index % 2 === 0 ? "-0.6deg" : "0.6deg" }}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <Chip tone="ghost">Nº {String(event.number).padStart(3, "0")}</Chip>
-        {event.pitchPhase === "VOTING" && <Chip tone="tomato">voting now</Chip>}
-        {event.pitchPhase === "SUBMISSIONS_OPEN" && <Chip tone="mint">submissions open</Chip>}
-        {event.pitchPhase === "RESULTS" && <Chip tone="yolk">results</Chip>}
-      </div>
       <div>
         {/* Stretched over the whole card: anywhere on it opens that Sunday. */}
         <Link
           href={`/projects?sunday=${event.slug}`}
           className="font-display text-2xl font-medium leading-tight group-hover:underline after:absolute after:inset-0 after:rounded-[var(--radius-egg)] after:content-[''] sm:text-3xl"
         >
-          {event.title}
+          {plainTitle(event.title)}
+          {sponsor && <SponsorTag name={sponsor.name} />}
         </Link>
         <p className="mt-2 font-mono text-xs uppercase tracking-[0.15em] text-ink-2">
           {sundayDate(event.startsAt)} · {submissions.length} project{submissions.length === 1 ? "" : "s"}
-          {hearts > 0 && <> · ♥ {hearts}</>}
+          {hearts > 0 && (
+            <>
+              {" "}
+              · <span className="whitespace-nowrap">♥ {hearts}</span>
+            </>
+          )}
         </p>
       </div>
       <div className="flex items-center">
@@ -333,6 +345,7 @@ function SundayProjects({
   myLikes: Set<string>;
 }) {
   const ranked = event.pitchPhase === "VOTING" || event.pitchPhase === "RESULTS";
+  const sponsor = themeOf(event)?.sponsor;
   return (
     <section className="mt-12">
       <nav aria-label="Sundays" className="flex flex-wrap items-center gap-2">
@@ -354,9 +367,20 @@ function SundayProjects({
       </nav>
       <div className="mt-6 flex flex-wrap items-baseline justify-between gap-3 border-t border-ink pt-4">
         <div className="flex flex-wrap items-center gap-3">
-          <Link href={`/events/${event.slug}`} className="font-display text-2xl font-medium hover:underline">
-            {event.title}
-          </Link>
+          <h2 className="font-display text-2xl font-medium">
+            <Link href={`/events/${event.slug}`} className="hover:underline">
+              {plainTitle(event.title)}
+            </Link>
+            {sponsor && (
+              <SponsorTag
+                name={
+                  <a href={sponsor.url} target="_blank" rel="noreferrer" className="hover:underline">
+                    {sponsor.name}
+                  </a>
+                }
+              />
+            )}
+          </h2>
           {event.pitchPhase === "VOTING" && <Chip tone="tomato">voting now</Chip>}
           {event.pitchPhase === "SUBMISSIONS_OPEN" && <Chip tone="mint">submissions open</Chip>}
         </div>

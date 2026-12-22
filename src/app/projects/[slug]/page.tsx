@@ -15,6 +15,7 @@ import { events, likes, projectEvents, projectUpdates, projects, users } from "@
 import { isAdmin } from "@/lib/admin";
 import { listPeople } from "@/lib/people";
 import { getTeam } from "@/lib/team";
+import { plainTitle, themeOf } from "@/lib/themes";
 import {
   addMember,
   delistProject,
@@ -52,7 +53,15 @@ export default async function ProjectPage({
       .where(eq(projectUpdates.projectId, project.id))
       .orderBy(desc(projectUpdates.createdAt)),
     db
-      .select({ slug: events.slug, title: events.title, pitchPhase: events.pitchPhase })
+      .select({
+        slug: events.slug,
+        title: events.title,
+        pitchPhase: events.pitchPhase,
+        themeName: events.themeName,
+        themeBlurb: events.themeBlurb,
+        sponsorName: events.sponsorName,
+        sponsorUrl: events.sponsorUrl,
+      })
       .from(projectEvents)
       .innerJoin(events, eq(projectEvents.eventId, events.id))
       .where(eq(projectEvents.projectId, project.id)),
@@ -65,6 +74,7 @@ export default async function ProjectPage({
   const canManage = isLead || admin;
   const hearts = heartRows.length;
   const event = eventLinks[0] ?? null;
+  const sponsor = event ? themeOf(event)?.sponsor : undefined;
 
   if (project.status === "DELISTED" && !canManage && !isMember) notFound();
 
@@ -110,7 +120,10 @@ export default async function ProjectPage({
         <div className="flex flex-wrap items-center gap-2">
           {event && (
             <Link href={`/events/${event.slug}`}>
-              <Chip tone="ghost">{event.title}</Chip>
+              <Chip tone="ghost">
+                {plainTitle(event.title)}
+                {sponsor && ` x ${sponsor.name}`}
+              </Chip>
             </Link>
           )}
           <Chip tone={hearts > 0 ? "yolk" : "ghost"}>♥ {hearts}</Chip>
